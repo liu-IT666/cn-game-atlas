@@ -221,7 +221,7 @@ function dossier(entry) {
       selectEntry(entries.get(entryKey("weapon", entry.parentId)));
     });
     copy.append(link);
-    if (entry.art.length) {
+    if (entry.cdn || entry.art.length) {
       const button = element("button", "dossier-control", "预览大图");
       button.type = "button";
       button.addEventListener("click", () => openPreview(entry));
@@ -326,7 +326,7 @@ async function load() {
   const request = new AbortController();
   const timeout = setTimeout(() => request.abort(), 15000);
   try {
-    const response = await fetch("./data.json?v=20261211", { signal: request.signal });
+    const response = await fetch("./data.json?v=20261211b", { signal: request.signal });
     if (!response.ok) throw new Error("Catalogue could not load");
     const data = await response.json();
     catalogue = buildEntries(data);

@@ -6,13 +6,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+from uuid import UUID
 import re
 from urllib.parse import urlencode, urlsplit
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 TENCENT = "https://api.val.qq.com/go/agame/graphql/graphiQL"
 ART = "https://valorant-api.com/v1"
+SKIN_MIRROR = "https://val-cdn.buguoguo.cn/skins"
 AGENTS_QUERY = "{ agents { id name e_name desc position_name icon skill { name e_name desc keypad type_name cost icon } } }"
 WEAPONS_QUERY = "{ guns { id name e_name desc icon skin { name e_name guid icon level limited } } }"
 SLOTS = {"C": "Grenade", "Q": "Ability1", "E": "Ability2", "X": "Ultimate", "SPACE": "Passive"}
@@ -37,6 +40,24 @@ def normalize(text):
 def identifier(text):
     return (text or "").strip().lower()
 
+
+def mirror_ids(skin_id, chroma_id):
+    try:
+        return [str(UUID(skin_id)), str(UUID(chroma_id))]
+    except ValueError:
+        return []
+
+
+def verify_mirror(skin):
+    skin_id, chroma_id = skin["cdn"]
+    request = Request(f"{SKIN_MIRROR}/{skin_id}/chromas/{chroma_id}/fullrender.png")
+    try:
+        with urlopen(request, timeout=6) as response:
+            if response.headers.get("Content-Type", "").startswith("image/"):
+                return
+    except (URLError, TimeoutError):
+        pass
+    del skin["cdn"]
 
 def image(url):
     if url:
@@ -95,6 +116,8 @@ def weapon_entry(row, artwork):
         })
         if variant.get("fullRender") and asset.get("uuid") and variant.get("uuid"):
             skins[-1]["cdn"] = [identifier(asset["uuid"]), identifier(variant["uuid"])]
+        elif not art and (cdn := mirror_ids(skin_id, chroma_id)):
+            skins[-1]["cdn"] = cdn
     identifiers = Counter(skin["id"] for skin in skins)
     for offset, skin in enumerate(skins):
         if identifiers[skin["id"]] > 1:
@@ -126,6 +149,8 @@ def main():
     agents = [agent_entry(row, agents_art) for row in responses["agents-cn"]["data"]["agents"]]
     weapons = [weapon_entry(row, weapons_art) for row in responses["weapons-cn"]["data"]["guns"]]
     skins = [skin for weapon in weapons for skin in weapon["skins"]]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(verify_mirror, (skin for skin in skins if not skin["art"] and "cdn" in skin)))
     if not (agents and weapons and skins):
         raise ValueError("The Tencent catalogue is incomplete")
     for group in (agents, weapons, skins):
@@ -138,7 +163,7 @@ def main():
     file = ROOT / "valorant" / "data.json"
     file.write_text(json.dumps(catalogue, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(agents)} agents, {len(weapons)} weapons, {len(skins)} named skins, "
-          f"{sum(bool(skin['art']) for skin in skins)} with image URLs.")
+          f"{sum(bool(skin['art'] or skin.get('cdn')) for skin in skins)} with image URLs.")
 
 
 if __name__ == "__main__":
