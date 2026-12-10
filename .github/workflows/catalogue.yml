@@ -25,6 +25,8 @@ jobs:
       sync_failed: ${{ steps.lol_sync.outcome == 'failure' || steps.valorant_sync.outcome == 'failure' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: main
 
       - name: Sync League of Legends data
         id: lol_sync
