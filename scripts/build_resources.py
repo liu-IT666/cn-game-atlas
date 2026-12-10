@@ -15,6 +15,20 @@ CDRAGON = "https://raw.communitydragon.org/latest/game/assets"
 MAPS = "https://valorant-api.com/v1/maps"
 COMMUNITY_PERKS = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global"
 DIRECTORY = ROOT / "resources"
+ITEM_MODES = {
+    "11": ("rift", "召唤师峡谷"),
+    "12": ("aram", "极地大乱斗"),
+    "30": ("arena", "斗魂竞技场"),
+}
+# Data Dragon lists maps, which can be shared by distinct modes. These item ID series
+# represent separately balanced versions even when their map flags overlap.
+ITEM_SERIES = {
+    "22": ("arena", "斗魂竞技场版本"),
+    "32": (None, "快速模式版本"),
+    "44": ("arena", "斗魂竞技场版本"),
+    "77": (None, "经典模式版本"),
+}
+OTHER_MODE_ITEMS = {"994403": "海克斯大乱斗版本"}
 
 MONSTERS = [
     ("blue", "苍蓝雕纹魔像", "蓝buff 蓝BUFF 蓝区 Blue Sentinel", "blue.png"),
@@ -148,12 +162,24 @@ def league_items(base, items, maps):
         if (not name or not re.fullmatch(r"[A-Za-z0-9_-]+\.png", icon, flags=re.I)
                 or item.get("hideFromAll") or not (active_maps or item["gold"]["purchasable"])):
             continue
-        map_names = [maps.get(key, {}).get("MapName") or f"地图 {key}" for key in active_maps]
+        series = ITEM_SERIES.get(identifier[:2]) if len(identifier) == 6 else None
+        special = OTHER_MODE_ITEMS.get(identifier)
+        modes = [
+            (mode, label) for key, (mode, label) in ITEM_MODES.items()
+            if key in active_maps and not special and (series is None or mode == series[0])
+        ]
+        if modes:
+            map_names = [label for _, label in modes]
+        elif series or special:
+            map_names = [special or series[1]]
+        else:
+            map_names = [maps.get(key, {}).get("MapName") or f"地图 {key}" for key in active_maps]
         yield entry(
             f"item-{identifier}", "item", "装备", name,
             [image("装备图标", f"{base}/img/item/{icon}")],
             context=" · ".join([f"#{identifier}", *map_names]),
             aliases=[identifier], description=plain(item.get("plaintext")),
+            modes=[mode for mode, _ in modes],
         )
 
 

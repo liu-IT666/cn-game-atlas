@@ -53,11 +53,14 @@
   }
 
   function resourceEntries(data, gameKey, game) {
-    return data.entries.map((entry) => atlasSearch.index({
-      game, type: entry.category, name: entry.name,
-      context: entry.context,
-      href: `./resources/?${new URLSearchParams({ game: gameKey, id: entry.id })}`,
-    }, [entry.name], [entry.category, entry.context, ...(entry.aliases || [])]));
+    return data.entries.map((entry) => {
+      const args = new URLSearchParams({ game: gameKey, id: entry.id });
+      if (entry.type === "item") args.set("type", "item");
+      return atlasSearch.index({
+        game, type: entry.category, name: entry.name,
+        context: entry.context, href: `./resources/?${args}`,
+      }, [entry.name], [entry.category, entry.context, ...(entry.aliases || [])]);
+    });
   }
 
   function loadCatalogue({ name, url, build }) {

@@ -40,6 +40,8 @@
   color: #f3dfb6;
 }
 .resource-filters button[aria-pressed="true"] { background: #343024; }
+.item-modes { margin-top: 12px; align-items: center; }
+.item-mode-label { color: #d1cec8; font-size: .86rem; margin-right: 4px; }
 
 .resource-toolbar {
   display: flex;
@@ -76,6 +78,7 @@
 }
 .resource-card:hover, .resource-card[aria-current] { border-color: #f3dfb6; }
 .resource-card small, .resource-meta, .resource-art small { color: #d1cec8; }
+.item-card small { color: #a8aaa4; font-variant-numeric: tabular-nums; }
 .resource-art {
   display: grid;
   place-items: center;

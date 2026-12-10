@@ -23,6 +23,9 @@
   const byId = (id) => document.getElementById(id);
   const query = byId("resource-query");
   const types = byId("resource-filters");
+  const modes = byId("item-modes");
+  const modeButtons = [...modes.querySelectorAll("button")];
+  const modeNames = new Map(modeButtons.map((button) => [button.dataset.mode, button.textContent]));
   const detail = byId("resource-detail");
   const status = byId("resource-status");
   const list = byId("resource-list");
@@ -31,6 +34,7 @@
   const pageSize = 40;
   let limit = pageSize;
   let filter = Object.hasOwn(game.filters, params.get("type")) ? params.get("type") : "all";
+  let itemMode = modeNames.has(params.get("mode")) ? params.get("mode") : "all";
   let selectedId = params.get("id");
   let entries = [];
   let matches = [];
@@ -54,9 +58,15 @@
     return atlasExport.resourceFiles(game.name, rows, filter === "radar");
   }
 
+  function activeItemMode() {
+    return filter === "item" && itemMode !== "all" ? itemMode : null;
+  }
+
   function updateLocation() {
     const args = new URLSearchParams({ game: gameKey });
     if (filter !== "all") args.set("type", filter);
+    const mode = activeItemMode();
+    if (mode) args.set("mode", mode);
     if (query.value.trim()) args.set("q", query.value.trim());
     if (selectedId) args.set("id", selectedId);
     history.replaceState(null, "", `?${args}`);
@@ -133,9 +143,13 @@
       const button = node("button", "resource-card");
       button.type = "button";
       if (entry.type === "map") button.classList.add("map-card");
+      if (entry.type === "item") button.classList.add("item-card");
       if (entry.id === selectedId) button.setAttribute("aria-current", "true");
+      const caption = entry.type === "item"
+        ? entry.id.replace(/^item-/, "#")
+        : entry.context || (filter === "radar" ? "雷达地图" : entry.category);
       button.append(imageFrame(picturesFor(entry)[0], ""), node("strong", null, entry.name),
-        node("small", null, entry.context || (filter === "radar" ? "雷达地图" : entry.category)));
+        node("small", null, caption));
       button.addEventListener("click", () => {
         list.querySelector("[aria-current]")?.removeAttribute("aria-current");
         button.setAttribute("aria-current", "true");
@@ -151,7 +165,9 @@
 
   function render() {
     limit = pageSize;
+    const mode = activeItemMode();
     matches = atlasSearch.search(entries.filter((entry) => {
+      if (mode) return entry.type === "item" && entry.modes?.includes(mode);
       if (filter === "radar") return hasRadar(entry);
       return filter === "all" || entry.type === filter;
     }), query.value);
@@ -162,10 +178,14 @@
     appendResults();
     status.textContent = matches.length ? `共 ${matches.length.toLocaleString("zh-CN")} 条资源` : "没有匹配的资源。";
     const enabled = matches.length && (filter !== "all" || query.value.trim());
-    const title = game.filters[filter] || query.value.trim();
+    const title = [game.filters[filter], modeNames.get(mode), query.value.trim()].filter(Boolean).join(" - ");
     bulk.replaceChildren(...(enabled ? [atlasExport.control(
       `${game.name} - ${title} 素材`, () => exportFiles(matches), "导出筛选结果 ZIP"
     )] : []));
+    modes.hidden = filter !== "item";
+    for (const button of modeButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === itemMode));
+    }
     for (const button of types.children) {
       button.setAttribute("aria-pressed", String(button.dataset.type === filter));
     }
@@ -208,6 +228,13 @@
     }
   }
 
+  for (const button of modeButtons) {
+    button.addEventListener("click", () => {
+      itemMode = button.dataset.mode;
+      render();
+      updateLocation();
+    });
+  }
   query.form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!entries.length) return;

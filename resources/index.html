@@ -9,10 +9,10 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../portal.css?v=20261211-resources">
   <link rel="stylesheet" href="../downloads.css">
-  <link rel="stylesheet" href="./resources.css">
+  <link rel="stylesheet" href="./resources.css?v=20261211-item-modes">
   <script src="../search.js?v=20261211" defer></script>
   <script src="../downloads.js?v=20261211-resource-cors" defer></script>
-  <script src="./resources.js?v=20261211-items" defer></script>
+  <script src="./resources.js?v=20261211-item-modes" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -36,6 +36,13 @@
         <button type="submit">搜索</button>
       </form>
       <div class="resource-filters" id="resource-filters" role="group" aria-label="按资源类型筛选"></div>
+      <div class="resource-filters item-modes" id="item-modes" role="group" aria-label="按装备模式筛选" hidden>
+        <span class="item-mode-label">装备模式</span>
+        <button type="button" data-mode="all">全部模式</button>
+        <button type="button" data-mode="rift">召唤师峡谷</button>
+        <button type="button" data-mode="aram">极地大乱斗</button>
+        <button type="button" data-mode="arena">斗魂竞技场</button>
+      </div>
     </section>
     <section id="resource-detail" class="resource-detail" aria-labelledby="resource-name" hidden></section>
     <div class="resource-toolbar">
