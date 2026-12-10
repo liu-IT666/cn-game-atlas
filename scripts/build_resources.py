@@ -139,18 +139,40 @@ def league_skills():
                         heroId=hero["heroId"])
 
 
+def league_items(base, items, maps):
+    rift_first = sorted(items.items(), key=lambda row: not row[1]["maps"].get("11"))
+    for identifier, item in rift_first:
+        name = item["name"].strip()
+        icon = item["image"]["full"]
+        active_maps = [key for key, active in item["maps"].items() if active]
+        if (not name or not re.fullmatch(r"[A-Za-z0-9_-]+\.png", icon, flags=re.I)
+                or item.get("hideFromAll") or not (active_maps or item["gold"]["purchasable"])):
+            continue
+        map_names = [maps.get(key, {}).get("MapName") or f"地图 {key}" for key in active_maps]
+        yield entry(
+            f"item-{identifier}", "item", "装备", name,
+            [image("装备图标", f"{base}/img/item/{icon}")],
+            context=" · ".join([f"#{identifier}", *map_names]),
+            aliases=[identifier], description=plain(item.get("plaintext")),
+        )
+
+
 def league():
     version = fetch_json(f"{DDRAGON}/api/versions.json")[0]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Unexpected Data Dragon version")
     base = f"{DDRAGON}/cdn/{version}"
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         runes = pool.submit(fetch_json, f"{base}/data/zh_CN/runesReforged.json")
         spells = pool.submit(fetch_json, f"{base}/data/zh_CN/summoner.json")
         shards = pool.submit(fetch_json, f"{COMMUNITY_PERKS}/zh_cn/v1/perks.json")
+        items = pool.submit(fetch_json, f"{base}/data/zh_CN/item.json")
+        maps = pool.submit(fetch_json, f"{base}/data/zh_CN/map.json")
         rune_styles = runes.result()
         summoner_spells = spells.result()["data"]
         perks = shards.result()
+        item_data = items.result()["data"]
+        map_data = maps.result()["data"]
     result = list(rift_entries())
     if len(rune_styles) != 5:
         raise ValueError("Expected all five rune styles")
@@ -185,6 +207,7 @@ def league():
                             context="召唤师峡谷" if "CLASSIC" in spell["modes"] else "极地大乱斗",
                             aliases=[spell["id"].removeprefix("Summoner")], description=plain(spell["description"])))
     result.extend(league_skills())
+    result.extend(league_items(base, item_data, map_data))
     return {"version": version, "entries": result}
 
 
@@ -254,7 +277,7 @@ def main():
         raise ValueError("Repeated resource identifier")
     target = DIRECTORY / f"{args.game}.json"
     counts = Counter(entry["type"] for entry in entries)
-    if (args.game == "lol" and (counts["rune"] < 40 or counts["skill"] < 750)
+    if (args.game == "lol" and (counts["rune"] < 40 or counts["skill"] < 750 or counts["item"] < 500)
             or args.game == "valorant" and (counts["map"] < 15
                 or sum(any(img["label"] == "雷达地图" for img in entry["images"]) for entry in entries) < 10)):
         raise ValueError(f"Incomplete resource catalogue: {dict(counts)}")

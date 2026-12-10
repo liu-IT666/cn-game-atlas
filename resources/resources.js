@@ -3,8 +3,8 @@
 (() => {
   const games = {
     lol: {
-      name: "英雄联盟", placeholder: "搜索野怪、符文或技能，如 大龙、征服者、崔丝塔娜",
-      filters: { monster: "野怪", building: "建筑物", rune: "符文", skill: "英雄技能", summoner: "召唤师技能", rift: "峡谷图标" },
+      name: "英雄联盟", placeholder: "搜索野怪、装备、符文或技能，如 大龙、无尽之刃",
+      filters: { monster: "野怪", building: "建筑物", rune: "符文", item: "装备", skill: "英雄技能", summoner: "召唤师技能", rift: "峡谷图标" },
       sources: [
         ["腾讯国服英雄数据", "https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js"],
         ["Riot Data Dragon", "https://support-developer.riotgames.com/hc/en-us/articles/22698698001939-League-of-Legends"],
