@@ -60,7 +60,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex="-1"]:focu
 .dossier { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(205px, .78fr); min-height: 230px; overflow: hidden; border: 1px solid var(--edge); border-top: 3px solid var(--accent); background: var(--paper); }
 .dossier-copy { z-index: 1; align-self: center; padding: 22px clamp(15px, 2.4vw, 28px); overflow-wrap: anywhere; }
 .dossier-kicker { margin: 0 0 5px; color: var(--accent); font-size: 12px; font-weight: 700; }
-.dossier h2 { margin: 0; font: 750 clamp(30px, 4.3vw, 50px)/1.12 var(--serif); }
+.dossier h2 { margin: 0; font: 750 clamp(30px, 4.3vw, 50px)/1.12 var(--serif); text-wrap: balance; }
 .dossier .english { margin: 7px 0; color: var(--muted); font-family: ui-monospace, monospace; }
 .description { max-width: 46ch; margin: 10px 0 0; color: var(--muted); overflow-wrap: anywhere; white-space: pre-line; }
 .dossier-art { position: relative; min-height: 205px; display: grid; padding: 18px; background: repeating-linear-gradient(135deg,#293132 0 1px, transparent 1px 22px), #202627; }
@@ -78,7 +78,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex="-1"]:focu
 .skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .skill { min-width: 0; padding: 13px; border: 1px solid var(--edge); background: var(--paper); }
 .skill-head { display: flex; gap: 8px; align-items: center; }
-.skill-icon { width: 33px; height: 33px; object-fit: contain; }
+.skill-icon, .skill-icon-placeholder { width: 33px; height: 33px; flex: 0 0 33px; object-fit: contain; }
 .skill h4 { margin: 0; font-size: 14px; }
 .key { color: var(--accent); font: 700 12px/1 ui-monospace, monospace; }
 .skill p { margin: 7px 0 0; color: var(--muted); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -86,11 +86,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex="-1"]:focu
 .skin-card { display: grid; align-items: stretch; min-width: 0; padding: 0; border: 1px solid var(--edge); background: var(--paper); color: var(--text); text-align: left; }
 .skin-card:hover { border-color: var(--accent); }
 .skin-card > span:last-child { padding: 7px 9px; font-weight: 620; overflow-wrap: anywhere; }
-.picture { position: relative; display: grid; place-items: center; background: #202627; color: var(--muted); }
+.picture { position: relative; display: grid; place-items: center; align-content: center; gap: 6px; background: #202627; color: var(--muted); }
 .picture .missing-art { padding: 8px; font-size: 12px; text-align: center; }
+.image-retry { padding: 4px 8px; border: 1px solid var(--edge); background: var(--ink); color: var(--text); font-size: 12px; }
+.image-retry:hover { border-color: var(--accent); }
 .skin-card .picture { aspect-ratio: 2.15; }
 .skin-card img { position: absolute; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
-.source { display: flex; gap: 18px; margin-block: 27px; padding-top: 12px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 12px; }
+.source { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-block: 27px; padding-top: 12px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 12px; }
 .source a { text-underline-offset: 3px; }
 .source a:hover { color: var(--accent); }
 

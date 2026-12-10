@@ -2,7 +2,7 @@
 
 英雄联盟国服资料的静态查询页。搜索框支持英雄中文名、称号、英文名、俗称、英雄 ID 和皮肤名称片段。输入「联盟不朽」可搜索对应皮肤，点结果可直接定位并预览皮肤图。英雄结果还包含技能说明和可折叠的 JSON 结构视图。
 
-[无畏图鉴](https://liu-it666.github.io/lol-hero-atlas/valorant/)支持按国服特工、枪械和皮肤的中英文名搜索，显示技能说明与可用图片。特工、枪械与皮肤名称来自腾讯国服，部分图片来自公开素材库。需要刷新该快照时，在仓库根目录运行 `python3 scripts/build_valorant.py`。 [腾讯国服资料](https://val.qq.com/game-data.html) · [公开图片素材](https://valorant-api.com/)
+[无畏图鉴](https://liu-it666.github.io/lol-hero-atlas/valorant/)支持按国服特工、枪械和皮肤的中英文名搜索，显示技能说明与可用图片。特工和枪械优先加载腾讯国服图片。皮肤先加载 ValAsset 的缩略图，遇到超时或失败时尝试 Valorant-API 素材。需要刷新资料快照时，在仓库根目录运行 `python3 scripts/build_valorant.py`。 [腾讯国服资料](https://val.qq.com/game-data.html) · [ValAsset](https://v.buguoguo.cn/openapi/) · [Valorant-API](https://valorant-api.com/)
 
 ## 本地预览
 

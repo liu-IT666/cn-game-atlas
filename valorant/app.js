@@ -7,11 +7,24 @@ const detail = byId("detail");
 const preview = byId("preview");
 const types = { agent: "特工", weapon: "枪械", skin: "皮肤" };
 const pageSize = 40;
+const skinPageSize = 16;
+const imageTimeout = 7000;
+const deferredImages = new WeakMap();
+const imageObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver((items) => {
+  for (const item of items) {
+    if (!item.isIntersecting) continue;
+    imageObserver.unobserve(item.target);
+    deferredImages.get(item.target)?.();
+    deferredImages.delete(item.target);
+  }
+}, { rootMargin: "140px" }) : null;
 let catalogue = [];
 let entries = new Map();
 let active = null;
 let filter = "all";
 let limit = pageSize;
+let selectionMedia = new AbortController();
+let previewMedia;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -92,33 +105,97 @@ function renderDirectory() {
   byId("status").textContent = found.length ? `共 ${found.length.toLocaleString("zh-CN")} 条结果` : "没有匹配结果，试试其他关键词。";
 }
 
-function loadImage(image, urls, missing) {
-  const sources = (urls || []).values();
+function loadImage(urls, { alt, className, priority = "auto", signal }, ready, failed) {
+  const sources = urls.values();
+  let image, timeout;
+  function cleanup(cancel) {
+    clearTimeout(timeout);
+    image.onload = image.onerror = null;
+    if (cancel) image.removeAttribute("src");
+  }
+  function abort() {
+    cleanup(true);
+  }
   function next() {
     const source = sources.next();
     if (source.done) {
-      image.remove();
-      missing?.();
-    } else image.src = source.value;
+      signal.removeEventListener("abort", abort);
+      failed?.();
+      return;
+    }
+    image = element("img", className);
+    const current = image;
+    image.alt = alt;
+    image.decoding = "async";
+    image.fetchPriority = priority;
+    image.onload = () => {
+      if (current !== image || signal.aborted) return;
+      cleanup(false);
+      signal.removeEventListener("abort", abort);
+      ready(image);
+    };
+    image.onerror = () => {
+      if (current !== image || signal.aborted) return;
+      cleanup(true);
+      next();
+    };
+    timeout = setTimeout(image.onerror, imageTimeout);
+    image.src = source.value;
   }
-  image.onerror = next;
+  if (signal.aborted) return;
+  signal.addEventListener("abort", abort, { once: true });
   next();
 }
 
-function picture(urls, name, { lazy = false, empty = "暂无可用图片" } = {}) {
+function skinArtwork(skin, width) {
+  if (!skin.cdn) return skin.art;
+  const [id, chroma] = skin.cdn;
+  const address = `https://val-cdn.buguoguo.cn/skins/${id}/chromas/${chroma}/fullrender.png`;
+  const transform = width ? `@base@tag=imgScale&q=85&F=WebP&w=${width}` : "";
+  return [address + transform, ...skin.art];
+}
+
+function picture(urls, name, { lazy = false, empty = "暂无可用图片", signal = selectionMedia.signal } = {}) {
   const frame = element("span", "picture");
-  const img = element("img");
-  img.alt = name;
-  img.decoding = "async";
-  if (lazy) img.loading = "lazy";
-  frame.append(img);
-  loadImage(img, urls, () => frame.append(element("span", "missing-art", empty)));
+  if (!urls.length) {
+    frame.append(element("span", "missing-art", empty));
+    return frame;
+  }
+  const status = element("span", "missing-art", "图片加载中…");
+  frame.append(status);
+  function start() {
+    frame.replaceChildren(status);
+    status.textContent = "图片加载中…";
+    loadImage(urls, { alt: name, priority: lazy ? "low" : "high", signal },
+      (image) => frame.replaceChildren(image), () => {
+        status.textContent = "图片暂时加载失败";
+        if (lazy) return;
+        const retry = element("button", "image-retry", "重试图片");
+        retry.type = "button";
+        retry.addEventListener("click", start);
+        frame.append(retry);
+      });
+  }
+  if (lazy && imageObserver) {
+    const cancel = () => {
+      imageObserver.unobserve(frame);
+      deferredImages.delete(frame);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    deferredImages.set(frame, () => {
+      signal.removeEventListener("abort", cancel);
+      start();
+    });
+    imageObserver.observe(frame);
+  } else start();
   return frame;
 }
 
 function openPreview(entry) {
+  previewMedia?.abort();
+  previewMedia = new AbortController();
   byId("preview-title").textContent = entry.name;
-  byId("preview-image").replaceChildren(picture(entry.art, entry.name));
+  byId("preview-image").replaceChildren(picture(skinArtwork(entry), entry.name, { signal: previewMedia.signal }));
   preview.showModal();
 }
 
@@ -152,7 +229,8 @@ function dossier(entry) {
     }
   }
   const art = element("div", "dossier-art");
-  art.append(picture(entry.art, entry.name, { empty: entry.kind === "skin" ? "素材库暂无可用皮肤图" : "暂无可用图片" }));
+  const urls = entry.kind === "skin" ? skinArtwork(entry, 640) : entry.art;
+  art.append(picture(urls, entry.name, { empty: entry.kind === "skin" ? "素材库暂无可用皮肤图" : "暂无可用图片" }));
   section.append(copy, art);
   return section;
 }
@@ -170,10 +248,10 @@ function renderSkills(entry) {
   for (const skill of entry.skills) {
     const card = element("article", "skill");
     const head = element("div", "skill-head");
-    const icon = element("img", "skill-icon");
-    icon.alt = "";
-    loadImage(icon, skill.icons);
-    if (icon.src) head.append(icon);
+    const icon = element("span", "skill-icon-placeholder");
+    head.append(icon);
+    loadImage(skill.icons, { alt: "", className: "skill-icon", signal: selectionMedia.signal },
+      (image) => icon.replaceWith(image), () => icon.remove());
     if (skill.key) head.append(element("kbd", "key", skill.key));
     head.append(element("h4", null, skill.name));
     card.append(head, element("p", null, plain(skill.description)));
@@ -186,19 +264,30 @@ function renderSkills(entry) {
 function renderSkinGallery(entry) {
   const block = element("section", "detail-block");
   const grid = element("div", "skin-grid");
-  for (const skin of entry.skins) {
-    const card = element("button", "skin-card");
-    card.type = "button";
-    card.append(picture(skin.art, "", { lazy: true }), element("span", null, skin.name));
-    card.addEventListener("click", () => selectEntry(entries.get(entryKey("skin", skin.id))));
-    grid.append(card);
+  const more = element("button", "more", "显示更多皮肤");
+  more.type = "button";
+  function appendBatch(moveFocus) {
+    const start = grid.childElementCount;
+    for (const skin of entry.skins.slice(start, start + skinPageSize)) {
+      const card = element("button", "skin-card");
+      card.type = "button";
+      card.append(picture(skinArtwork(skin, 320), "", { lazy: true }), element("span", null, skin.name));
+      card.addEventListener("click", () => selectEntry(entries.get(entryKey("skin", skin.id))));
+      grid.append(card);
+    }
+    more.hidden = grid.childElementCount >= entry.skins.length;
+    if (moveFocus) grid.children[start]?.focus();
   }
-  block.append(heading("皮肤", `${entry.skins.length} 款`), grid);
+  more.addEventListener("click", () => appendBatch(true));
+  block.append(heading("皮肤", `${entry.skins.length} 款`), grid, more);
+  appendBatch(false);
   return block;
 }
 
 function selectEntry(entry, { writeHistory = true, focus = true } = {}) {
   if (!entry) return;
+  selectionMedia.abort();
+  selectionMedia = new AbortController();
   const previousResult = results.querySelector("[aria-current]");
   previousResult?.removeAttribute("aria-current");
   const visibleResult = Array.from(results.children).find((row) => row.dataset.key === entry.key);
@@ -218,9 +307,9 @@ function selectEntry(entry, { writeHistory = true, focus = true } = {}) {
   if (focus) byId("entry-heading").focus();
 }
 
-function fromLocation() {
+function fromLocation({ preserveSearch = false } = {}) {
   const params = new URLSearchParams(location.search);
-  query.value = params.get("q") || "";
+  if (!preserveSearch || !query.value) query.value = params.get("q") || "";
   renderDirectory();
   const kind = params.get("type");
   const id = params.get("id");
@@ -230,8 +319,14 @@ function fromLocation() {
 }
 
 async function load() {
+  const retry = byId("retry-data");
+  retry.hidden = true;
+  byId("status").textContent = "正在读取资料…";
+  detail.setAttribute("aria-busy", "true");
+  const request = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 15000);
   try {
-    const response = await fetch("./data.json");
+    const response = await fetch("./data.json?v=20261211", { signal: request.signal });
     if (!response.ok) throw new Error("Catalogue could not load");
     const data = await response.json();
     catalogue = buildEntries(data);
@@ -239,36 +334,45 @@ async function load() {
     const snapshot = byId("snapshot");
     snapshot.textContent = `国服资料快照 ${data.date}`;
     snapshot.hidden = false;
-    fromLocation();
-    query.addEventListener("input", () => {
-      limit = pageSize;
-      results.scrollTop = 0;
-      renderDirectory();
-    });
-    byId("search").addEventListener("submit", (event) => {
-      event.preventDefault();
-      selectEntry(matches()[0]);
-    });
-    byId("filters").addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-filter]");
-      if (!button) return;
-      filter = button.dataset.filter;
-      limit = pageSize;
-      for (const item of byId("filters").children) item.setAttribute("aria-pressed", String(item === button));
-      results.scrollTop = 0;
-      renderDirectory();
-    });
-    window.addEventListener("popstate", fromLocation);
+    fromLocation({ preserveSearch: true });
   } catch {
     byId("status").textContent = "暂时无法读取国服资料。";
-    detail.replaceChildren(element("p", "detail-empty", "资料加载失败，请刷新重试。"));
+    detail.replaceChildren(element("p", "detail-empty", "资料加载失败，可以重试读取资料。"));
+    retry.hidden = false;
   } finally {
+    clearTimeout(timeout);
     detail.setAttribute("aria-busy", "false");
   }
 }
 
+query.addEventListener("input", () => {
+  if (!catalogue.length) return;
+  limit = pageSize;
+  results.scrollTop = 0;
+  renderDirectory();
+});
+byId("search").addEventListener("submit", (event) => {
+  event.preventDefault();
+  selectEntry(matches()[0]);
+});
+byId("filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  filter = button.dataset.filter;
+  limit = pageSize;
+  for (const item of byId("filters").children) item.setAttribute("aria-pressed", String(item === button));
+  results.scrollTop = 0;
+  if (catalogue.length) renderDirectory();
+});
+window.addEventListener("popstate", () => {
+  if (catalogue.length) fromLocation();
+});
 preview.addEventListener("click", (event) => {
   if (event.target === preview) preview.close();
 });
-preview.addEventListener("close", () => byId("preview-image").replaceChildren());
+preview.addEventListener("close", () => {
+  previewMedia?.abort();
+  byId("preview-image").replaceChildren();
+});
+byId("retry-data").addEventListener("click", load);
 load();

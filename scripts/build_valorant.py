@@ -13,8 +13,8 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 TENCENT = "https://api.val.qq.com/go/agame/graphql/graphiQL"
 ART = "https://valorant-api.com/v1"
-AGENTS_QUERY = "{ agents { id name e_name desc position_name skill { name e_name desc keypad type_name cost icon } } }"
-WEAPONS_QUERY = "{ guns { id name e_name desc skin { name e_name guid icon level limited } } }"
+AGENTS_QUERY = "{ agents { id name e_name desc position_name icon skill { name e_name desc keypad type_name cost icon } } }"
+WEAPONS_QUERY = "{ guns { id name e_name desc icon skin { name e_name guid icon level limited } } }"
 SLOTS = {"C": "Grenade", "Q": "Ability1", "E": "Ability2", "X": "Ultimate", "SPACE": "Passive"}
 LEVELS = {0: "标准", 1: "精选", 2: "豪华", 3: "终极", 4: "至尊"}
 IMAGE_HOSTS = {"game.gtimg.cn", "media.valorant-api.com"}
@@ -53,10 +53,11 @@ def images(*values):
 def agent_entry(row, artwork):
     asset = artwork.get(normalize(row["e_name"]), {})
     slots = {ability["slot"]: ability.get("displayIcon") for ability in asset.get("abilities", [])}
+    portrait = f"https://game.gtimg.cn/images/val/agamezlk/bigpic/{row['id']:02d}.png"
     return {
         "id": str(row["id"]), "name": row["name"], "english": row["e_name"],
         "role": row["position_name"], "description": row["desc"],
-        "art": images(asset.get("fullPortrait"), asset.get("bustPortrait"), asset.get("displayIcon")),
+        "art": images(portrait, row.get("icon"), asset.get("fullPortrait")),
         "skills": [{
             "name": skill["name"], "key": skill["keypad"], "description": skill["desc"],
             "cost": skill["cost"], "icons": images(skill.get("icon"), slots.get(SLOTS.get(skill["keypad"]))),
@@ -92,13 +93,15 @@ def weapon_entry(row, artwork):
             "tier": LEVELS.get(skin["level"], ""), "limited": skin["limited"] == 1,
             "art": art,
         })
+        if variant.get("fullRender") and asset.get("uuid") and variant.get("uuid"):
+            skins[-1]["cdn"] = [identifier(asset["uuid"]), identifier(variant["uuid"])]
     identifiers = Counter(skin["id"] for skin in skins)
     for offset, skin in enumerate(skins):
         if identifiers[skin["id"]] > 1:
             skin["id"] += f"-{offset}"
     return {
         "id": str(row["id"]), "name": row["name"], "english": row["e_name"], "description": row["desc"],
-        "art": images(weapon.get("displayIcon")), "skins": skins,
+        "art": images(row.get("icon"), weapon.get("displayIcon")), "skins": skins,
     }
 
 

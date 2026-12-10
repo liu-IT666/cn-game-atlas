@@ -7,8 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <title>无畏图鉴 · 国服资料</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <link rel="preload" href="./data.json?v=20261211" as="fetch" crossorigin="anonymous">
+  <link rel="preconnect" href="https://game.gtimg.cn">
+  <link rel="preconnect" href="https://val-cdn.buguoguo.cn">
+  <link rel="stylesheet" href="./styles.css?v=20261211">
+  <script src="./app.js?v=20261211" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -42,6 +45,7 @@
           <button type="button" data-filter="skin" aria-pressed="false">皮肤</button>
         </div>
         <p id="status" class="result-status" role="status">正在读取资料…</p>
+        <button type="button" id="retry-data" class="more" hidden>重试读取资料</button>
         <div id="results" class="results"></div>
       </section>
       <section class="detail" id="detail" aria-label="资料详情" aria-busy="true">
@@ -51,7 +55,8 @@
 
     <footer class="source">
       <a href="https://val.qq.com/game-data.html" target="_blank" rel="noopener noreferrer">腾讯国服资料</a>
-      <a href="https://valorant-api.com/" target="_blank" rel="noopener noreferrer">公开图片素材</a>
+      <a href="https://v.buguoguo.cn/openapi/" target="_blank" rel="noopener noreferrer">ValAsset 图片</a>
+      <a href="https://valorant-api.com/" target="_blank" rel="noopener noreferrer">Valorant-API 图片</a>
     </footer>
   </main>
 
