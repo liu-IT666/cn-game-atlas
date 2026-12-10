@@ -3,30 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>最新上线 · 英雄图鉴</title>
+  <meta name="theme-color" content="#121415">
+  <meta name="description" content="按同步批次查看国服英雄联盟和无畏契约新收录的内容。">
+  <title>最新上线 · 国服游戏图鉴</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./updates.js" defer></script>
+  <link rel="stylesheet" href="./portal.css?v=20261211-updates">
+  <script src="./updates.js?v=20261211-updates" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-content updates-topbar">
-      <a class="brand" href="./">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">英雄图鉴</span>
-        <span class="brand-region">英雄联盟国服</span>
-      </a>
-      <a class="latest-link" href="./lol.html">返回查询</a>
-    </div>
+  <header class="shell masthead">
+    <a href="./" class="brand">国服游戏图鉴</a>
+    <nav aria-label="图鉴导航">
+      <a href="./lol.html">英雄联盟</a>
+      <a href="./valorant/">无畏契约</a>
+    </nav>
   </header>
-  <main class="shell" id="main">
-    <div class="updates-intro">
-      <h1>最新上线</h1>
-      <p>按同步批次查看新收录的英雄和皮肤。时间为图鉴同步时间，使用北京时间。</p>
-      <p class="update-meta">最近成功同步 <time id="recent-sync">读取中…</time></p>
-    </div>
-    <p id="history-status" class="status" role="status"></p>
+  <main class="shell release-page">
+    <section class="intro" aria-labelledby="release-title">
+      <h1 id="release-title">最新上线</h1>
+      <p>按同步批次查看两个游戏的新收录内容。时间均为北京时间。</p>
+      <nav class="release-filters" aria-label="按游戏筛选">
+        <a href="./latest.html" data-game="all">全部游戏</a>
+        <a href="./latest.html?game=lol" data-game="lol">英雄联盟</a>
+        <a href="./latest.html?game=valorant" data-game="valorant">无畏契约</a>
+      </nav>
+    </section>
+    <p id="history-status" class="history-status" role="status">正在读取同步记录…</p>
     <ol id="update-history" class="update-history" aria-label="同步记录"></ol>
   </main>
 </body>

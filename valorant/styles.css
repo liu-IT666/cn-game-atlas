@@ -36,19 +36,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex="-1"]:focu
 .latest-link:hover { text-decoration: underline; }
 .sync-time { margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .sync-time time { color: var(--text); }
-.update-history { display: grid; gap: 12px; margin: 0 0 25px; padding: 0; list-style: none; }
-.update-record { display: grid; grid-template-columns: minmax(155px, 205px) minmax(0, 1fr); gap: 14px; padding: 17px; border: 1px solid var(--edge); border-left: 3px solid var(--accent); background: var(--paper); }
-.update-date { display: grid; align-content: start; gap: 4px; }
-.update-date h2 { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-.update-date a { width: fit-content; color: var(--muted); text-underline-offset: 3px; font-size: 12px; }
-.update-date a:hover, .update-items a:hover { color: var(--accent); }
-.update-record p { margin: 0; color: var(--muted); }
-.update-record h3 { margin: 0 0 5px; color: var(--accent); font-size: 13px; }
-.update-groups { display: grid; gap: 13px; }
-.update-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
-.update-items a { display: grid; gap: 2px; padding: 8px; background: var(--ink); border: 1px solid var(--edge); text-decoration: none; overflow-wrap: anywhere; }
-.update-items small, .history-status { color: var(--muted); }
-.history-status:empty { display: none; }
 .workspace { display: grid; grid-template-columns: minmax(230px, 314px) minmax(0, 1fr); gap: 21px; align-items: start; }
 .directory { min-width: 0; background: var(--paper); border: 1px solid var(--edge); }
 .search { display: flex; gap: 6px; padding: 12px; }
@@ -131,7 +118,6 @@ dialog::backdrop { background: #0b0e0ee6; }
 }
 @media (max-width: 460px) {
   .sync-tools { justify-items: start; }
-  .update-record { grid-template-columns: minmax(0, 1fr); }
   .dossier { grid-template-columns: minmax(0, 1fr); }
   .dossier-art { min-height: 155px; }
   .dossier.agent .dossier-art { min-height: 205px; }
