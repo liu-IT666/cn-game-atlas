@@ -2,7 +2,7 @@ name: Sync Tencent catalogue and publish Pages
 
 on:
   schedule:
-    - cron: '17 1 * * *' # 09:17 in Shanghai
+    - cron: '17 1 1 * *' # 09:17 on the first day of each month in Shanghai
   workflow_dispatch:
   push:
     branches: [main]
@@ -29,14 +29,14 @@ jobs:
         if: github.event_name != 'push'
         run: python3 scripts/sync_data.py
 
-      - name: Commit a changed catalogue
+      - name: Commit catalogue and sync history changes
         if: github.event_name != 'push'
         run: |
           git add -- data
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "Sync Tencent champion catalogue"
+              commit -m "Record Tencent champion catalogue sync"
             git push origin HEAD:main
           fi
 
@@ -47,7 +47,7 @@ jobs:
           LIVE_REVISION: https://liu-it666.github.io/lol-hero-atlas/revision.txt
         run: |
           mkdir -p "$ATLAS_SITE"
-          cp -R .nojekyll index.html json.html json.css json.js lookup.js static-data.js styles.css data "$ATLAS_SITE"
+          cp -R .nojekyll index.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css data "$ATLAS_SITE"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
           printf '%s\n' "$revision" > "$ATLAS_SITE/revision.txt"
           live="$(curl --fail --silent --max-time 10 "$LIVE_REVISION?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)"

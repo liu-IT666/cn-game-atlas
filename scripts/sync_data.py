@@ -200,10 +200,26 @@ def build_snapshot(data, index, details, date):
         "skins": skin_index,
     }
     old_skins = {item["skinId"] for _, item in previous_index["skins"]}
-    return files, (
-        len(heroes), len(skin_index), len(heroes.keys() - previous_index["heroes"].keys()),
-        sum(item["skinId"] not in old_skins for _, item in skin_index),
-    )
+    additions = {
+        "heroes": [hero["summary"] for hero_id, hero in heroes.items()
+                   if hero_id not in previous_index["heroes"]],
+        "skins": [item for _, item in skin_index if item["skinId"] not in old_skins],
+    }
+    return files, additions
+
+
+def record_sync(history, additions, checked_at, run_id, attempt):
+    # A retry of the same attempt should retain the original detected additions.
+    if run_id and any(entry.get("runId") == run_id and entry.get("attempt") == attempt
+                      for entry in history["entries"]):
+        return history
+    entry = {
+        "checkedAt": checked_at.isoformat(timespec="seconds"),
+        "runId": run_id,
+        "attempt": attempt,
+        **additions,
+    }
+    return {"entries": [entry, *history["entries"]]}
 
 
 def main():
@@ -217,18 +233,27 @@ def main():
         raise ValueError("Invalid or repeated upstream hero IDs")
     with ThreadPoolExecutor(max_workers=6) as pool:
         details = dict(zip(hero_ids, pool.map(read_source, hero_ids)))
-    date = datetime.now(CHINA_TIME).date().isoformat()
-    files, (heroes, skins, new_heroes, new_skins) = build_snapshot(ROOT / "data", index, details, date)
+    checked_at = datetime.now(CHINA_TIME)
+    data = ROOT / "data"
+    files, additions = build_snapshot(data, index, details, checked_at.date().isoformat())
     changes = []
     for path, document in files.items():
         content = encode(document)
         if not path.exists() or read_json(path) != json.loads(content):
             changes.append((path, content))
     if not args.check:
+        sync_path = data / "sync.json"
+        history = read_json(sync_path)
+        updated_history = record_sync(history, additions, checked_at, os.getenv("GITHUB_RUN_ID"),
+                                      os.getenv("GITHUB_RUN_ATTEMPT"))
         for path, content in changes:
             path.write_bytes(content)
-    report = (f"{heroes} heroes and {skins} named skins validated. "
-              f"New heroes: {new_heroes}. New skins: {new_skins}. Changed files: {len(changes)}.")
+        if updated_history != history:
+            sync_path.write_bytes(encode(updated_history))
+    search_index = files[data / "index.json"]
+    report = (f"{len(search_index['heroes'])} heroes and {len(search_index['skins'])} named skins validated. "
+              f"New heroes: {len(additions['heroes'])}. New skins: {len(additions['skins'])}. "
+              f"Changed catalogue files: {len(changes)}.")
     print(report)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:

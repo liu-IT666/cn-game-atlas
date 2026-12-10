@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script src="./static-data.js" defer></script>
   <script src="./lookup.js" defer></script>
+  <script src="./updates.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +30,10 @@
   </header>
 
   <main class="shell" id="main">
+    <div class="sync-toolbar">
+      <a href="./latest.html" class="latest-link">最新上线 <span aria-hidden="true">↗</span></a>
+      <p>最近成功同步（北京时间） <time id="recent-sync">读取中…</time></p>
+    </div>
     <p id="status" class="status" role="status">正在加载英雄资料…</p>
     <section id="candidates" class="candidates" aria-labelledby="candidate-title" hidden>
       <h1 id="candidate-title">搜索结果</h1>
