@@ -134,14 +134,6 @@ function loadImage(urls, { alt, className, priority = "auto", signal }, ready, f
   next();
 }
 
-function skinArtwork(skin, width) {
-  if (!skin.cdn) return skin.art;
-  const [id, chroma] = skin.cdn;
-  const address = `https://val-cdn.buguoguo.cn/skins/${id}/chromas/${chroma}/fullrender.png`;
-  const transform = width ? `@base@tag=imgScale&q=85&F=WebP&w=${width}` : "";
-  return [address + transform, ...skin.art];
-}
-
 function picture(urls, name, { lazy = false, empty = "暂无可用图片", signal = selectionMedia.signal } = {}) {
   const frame = element("span", "picture");
   if (!urls.length) {
@@ -182,7 +174,7 @@ function openPreview(entry) {
   previewMedia?.abort();
   previewMedia = new AbortController();
   byId("preview-title").textContent = entry.name;
-  byId("preview-image").replaceChildren(picture(skinArtwork(entry), entry.name, { signal: previewMedia.signal }));
+  byId("preview-image").replaceChildren(picture(atlasExport.valorantSkinArtwork(entry), entry.name, { signal: previewMedia.signal }));
   preview.showModal();
 }
 
@@ -215,8 +207,13 @@ function dossier(entry) {
       copy.append(button);
     }
   }
+  if (entry.kind !== "skin") {
+    copy.append(atlasExport.control(
+      `无畏契约 - ${entry.name} 素材`, () => atlasExport.valorantEntry(entry, entry.kind)
+    ));
+  }
   const art = element("div", "dossier-art");
-  const urls = entry.kind === "skin" ? skinArtwork(entry, 640) : entry.art;
+  const urls = entry.kind === "skin" ? atlasExport.valorantSkinArtwork(entry, 640) : entry.art;
   art.append(picture(urls, entry.name, { empty: entry.kind === "skin" ? "素材库暂无可用皮肤图" : "暂无可用图片" }));
   section.append(copy, art);
   return section;
@@ -258,7 +255,7 @@ function renderSkinGallery(entry) {
     for (const skin of entry.skins.slice(start, start + skinPageSize)) {
       const card = element("button", "skin-card");
       card.type = "button";
-      card.append(picture(skinArtwork(skin, 320), "", { lazy: true }), element("span", null, skin.name));
+      card.append(picture(atlasExport.valorantSkinArtwork(skin, 320), "", { lazy: true }), element("span", null, skin.name));
       card.addEventListener("click", () => selectEntry(entries.get(entryKey("skin", skin.id))));
       grid.append(card);
     }

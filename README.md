@@ -6,6 +6,12 @@
 
 [无畏图鉴](https://liu-it666.github.io/cn-game-atlas/valorant/)支持按国服特工、枪械和皮肤的中英文名模糊搜索，容许常见错字、漏字和相邻字母颠倒，显示技能说明与可用图片。特工和枪械优先加载腾讯国服图片。皮肤先加载 ValAsset 的缩略图，遇到超时或失败时尝试 Valorant-API 素材。需要刷新资料快照时，在仓库根目录运行 `python3 scripts/build_valorant.py`。 [腾讯国服资料](https://val.qq.com/game-data.html) · [ValAsset](https://v.buguoguo.cn/openapi/) · [Valorant-API](https://valorant-api.com/)
 
+## 图片导出
+
+在英雄、特工或枪械详情点击「导出 ZIP」，即可打包该条目的图片。英雄包包括头像、技能图标、皮肤原画、载入图和已有的炫彩图。特工包包括立绘和技能图标，枪械包包括枪械图和皮肤。打开「最新上线」，有新增内容的批次会提供「导出本批 ZIP」。
+
+浏览器从现有图源下载并生成 ZIP。部分图片不可用时，仍会打包成功的图片，并在包内列出失败条目。
+
 ## 本地预览
 
 ```sh

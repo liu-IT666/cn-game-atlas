@@ -120,6 +120,9 @@ function renderHero({ hero, spells, skins, source }) {
   byId("snapshot").textContent = `国服 ${source.heroDetailVersion} 版 · 采集于 ${source.snapshotDate}`;
   byId("source-link").href = source.url;
   byId("json-link").href = `./json.html?id=${encodeURIComponent(hero.heroId)}`;
+  byId("hero-export").replaceChildren(atlasExport.control(
+    `英雄联盟 - ${hero.name} 素材`, () => atlasExport.leagueHero({hero, spells, skins})
+  ));
   renderSkills(spells);
   renderSkins(skins);
   result.hidden = false;

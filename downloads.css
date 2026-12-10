@@ -1,0 +1,24 @@
+.asset-export {
+  display: grid;
+  justify-items: start;
+  margin-top: 10px;
+  min-width: 0;
+}
+.asset-export button {
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid var(--record-accent, var(--accent, var(--gold, #f3dfb6)));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--record-accent, var(--accent, var(--gold, #f3dfb6)));
+  font: 650 .85rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.asset-export button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.asset-export button:disabled { cursor: wait; opacity: .7; }
+.asset-export [role="status"] { color: inherit; font-size: .8rem; line-height: 1.45; }
+.asset-export [role="status"]:not(:empty), .asset-export a { margin-top: 5px; }
+.asset-export a { color: inherit; font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
+.hero-copy .asset-export { margin: 0 0 12px; }

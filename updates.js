@@ -94,8 +94,15 @@
       date.append(link);
     }
     const groups = node("div", "update-groups");
-    groups.append(...groupsFor(game, entry).map((group) => renderItems(game, group)));
-    if (!groups.childElementCount) groups.append(node("p", null, "本次同步没有新增内容。"));
+    const additions = groupsFor(game, entry);
+    groups.append(...additions.map((group) => renderItems(game, group)));
+    if (additions.length) {
+      const stampText = entry.checkedAt.slice(0, 19).replace("T", " ").replaceAll(":", "-");
+      const plan = game === games.valorant ? atlasExport.valorantBatch : atlasExport.leagueBatch;
+      date.append(atlasExport.control(`${game.name} - ${stampText} 新增素材`, () => plan(entry), "导出本批 ZIP"));
+    } else {
+      groups.append(node("p", null, "本次同步没有新增内容。"));
+    }
     row.append(date, groups);
     return row;
   }

@@ -8,9 +8,11 @@
   <title>英雄图鉴 · 英雄联盟国服</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./downloads.css">
+  <script src="./downloads.js" defer></script>
   <script src="./static-data.js" defer></script>
-  <script src="./lookup.js" defer></script>
-  <script src="./updates.js?v=20261211-updates" defer></script>
+  <script src="./lookup.js?v=20261211-zip" defer></script>
+  <script src="./updates.js?v=20261211-zip" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -51,6 +53,7 @@
         <div class="hero-copy">
           <p class="hero-title" id="hero-title"></p>
           <h1 id="hero-name"></h1>
+          <div id="hero-export"></div>
           <div class="hero-meta">
             <span class="hero-alias" id="hero-alias"></span>
             <div class="hero-roles" id="hero-roles"></div>

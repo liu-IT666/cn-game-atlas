@@ -1,0 +1,262 @@
+"use strict";
+
+const atlasExport = (() => {
+  const root = new URL("./", document.currentScript.src);
+  const libraryUrl = new URL("vendor/fflate-0.8.3.mjs", root).href;
+  const extensions = {
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+    "image/gif": "gif", "image/avif": "avif",
+  };
+  let exporting = false;
+  let lastDownload;
+
+  function safeName(value) {
+    return String(value || "未命名").replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "_")
+      .trim().replace(/^\.+|[. ]+$/gu, "").slice(0, 120) || "未命名";
+  }
+
+  function asset(parts, urls = []) {
+    return { path: parts.map(safeName).join("/"), urls: [...new Set(urls.filter(Boolean))] };
+  }
+
+  function leagueFolder(hero) {
+    return `英雄 ${hero.heroId} ${hero.name}`;
+  }
+
+  function leagueSkin(hero, skin) {
+    const {splash, loading, centered, icon} = skin.images;
+    const folder = [leagueFolder(hero), "皮肤", `${skin.skinId} ${skin.isDefault ? "默认外观" : skin.name}`];
+    return [
+      asset([...folder, "原画"], [splash, centered, loading, icon]),
+      ...(loading ? [asset([...folder, "载入图"], [loading])] : []),
+      ...(skin.chromas || []).map((chroma) => asset(
+        [...folder, "炫彩", `${chroma.skinId} ${chroma.name}`], [chroma.imageUrl, chroma.originalImageUrl]
+      )),
+    ];
+  }
+
+  function leagueHero({hero, spells, skins}, allSkins = true) {
+    const folder = leagueFolder(hero);
+    return [
+      asset([folder, "英雄头像"], [hero.palmHeroHeadImg]),
+      ...spells.map((spell) => asset([folder, "技能", `${spell.spellKey} ${spell.name}`], [spell.abilityIconPath])),
+      ...skins.filter((skin) => allSkins || skin.isDefault).flatMap((skin) => leagueSkin(hero, skin)),
+    ];
+  }
+
+  function valorantSkinArtwork(skin, width) {
+    if (!skin.cdn) return skin.art;
+    const [id, chroma] = skin.cdn;
+    const address = `https://val-cdn.buguoguo.cn/skins/${id}/chromas/${chroma}/fullrender.png`;
+    const transform = width ? `@base@tag=imgScale&q=85&F=WebP&w=${width}` : "";
+    return [address + transform, ...skin.art];
+  }
+
+  function valorantFolder(entry, kind) {
+    return `${kind === "agent" ? "特工" : "枪械"} ${entry.id} ${entry.name}`;
+  }
+
+  function valorantSkin(weapon, skin) {
+    return asset([valorantFolder(weapon, "weapon"), "皮肤", `${skin.name} ${skin.id}`], valorantSkinArtwork(skin));
+  }
+
+  function valorantEntry(entry, kind, allSkins = true) {
+    const folder = valorantFolder(entry, kind);
+    if (kind === "agent") {
+      return [
+        asset([folder, "特工立绘"], entry.art),
+        ...entry.skills.map((skill, index) => asset(
+          [folder, "技能", `${index + 1} ${skill.key || ""} ${skill.name}`], skill.icons
+        )),
+      ];
+    }
+    return [
+      asset([folder, "枪械图"], entry.art),
+      ...(allSkins ? entry.skins.map((skin) => valorantSkin(entry, skin)) : []),
+    ];
+  }
+
+  async function readWithTimeout(url, read, options) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await read(response);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function inParallel(items, action) {
+    const results = [];
+    let next = 0;
+    async function worker() {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await action(items[index]);
+      }
+    }
+    await Promise.all(Array.from({length: Math.min(6, items.length)}, worker));
+    return results;
+  }
+
+  async function readCatalogue(path) {
+    return readWithTimeout(new URL(path, root), (response) => response.json(), { cache: "no-cache" });
+  }
+
+  async function leagueBatch(entry) {
+    const heroes = new Map((entry.heroes || []).map((hero) => [hero.heroId, hero]));
+    const skins = entry.skins || [];
+    const ids = [...new Set([...heroes.keys(), ...skins.map((skin) => skin.heroId)])];
+    const groups = await inParallel(ids, async (id) => {
+      const addedHero = heroes.get(id);
+      const addedSkins = skins.filter((skin) => skin.heroId === id);
+      const payload = await readCatalogue(`data/heroes/${encodeURIComponent(id)}.json`).catch(() => null);
+      if (!payload) {
+        return [...(addedHero ? [addedHero] : []), ...addedSkins].map((item) => asset(["资料不可用", item.name]));
+      }
+      return [
+        ...(addedHero ? leagueHero(payload, false) : []),
+        ...addedSkins.flatMap((meta) => {
+          const skin = payload.skins.find((item) => item.skinId === meta.skinId);
+          return skin ? leagueSkin(payload.hero, skin) : [asset(["资料不可用", meta.name])];
+        }),
+      ];
+    });
+    return groups.flat();
+  }
+
+  async function valorantBatch(entry) {
+    const {agents, weapons} = await readCatalogue("valorant/data.json");
+    const itemsByKind = { agents, weapons };
+    const skins = new Map(weapons.flatMap((weapon) => weapon.skins.map((skin) => [skin.id, {weapon, skin}])));
+    const missing = (meta) => asset(["资料不可用", meta.name]);
+    return [
+      ...[["agents", "agent"], ["weapons", "weapon"]].flatMap(([key, kind]) =>
+        (entry[key] || []).flatMap((meta) => {
+          const item = itemsByKind[key].find((item) => item.id === meta.id);
+          return item ? valorantEntry(item, kind, false) : [missing(meta)];
+        })),
+      ...(entry.skins || []).map((meta) => {
+        const item = skins.get(meta.id);
+        return item ? valorantSkin(item.weapon, item.skin) : missing(meta);
+      }),
+    ];
+  }
+
+  async function downloadImage(file) {
+    for (const url of file.urls) {
+      try {
+        return await readWithTimeout(url, async (response) => {
+          const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+          if (!Object.hasOwn(extensions, type)) throw new Error("Unsupported image");
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (!bytes.length) throw new Error("Empty image");
+          return { bytes, name: `${file.path}.${extensions[type]}` };
+        }, { credentials: "omit" });
+      } catch {
+        // The next source may contain a usable copy of the image.
+      }
+    }
+    return null;
+  }
+
+  async function createArchive(plan, showStatus) {
+    const { Zip, ZipPassThrough } = await import(libraryUrl);
+    const chunks = [];
+    const failed = [];
+    let completed = 0;
+    const archive = new Zip((error, chunk) => {
+      if (error) throw error;
+      chunks.push(chunk);
+    });
+
+    function add(name, bytes) {
+      const entry = new ZipPassThrough(name);
+      archive.add(entry);
+      entry.push(bytes, true);
+    }
+
+    showStatus(`正在下载图片 0/${plan.length}…`);
+    await inParallel(plan, async (file) => {
+      const loaded = await downloadImage(file);
+      if (loaded) add(loaded.name, loaded.bytes);
+      else failed.push(file.path);
+      completed++;
+      if (completed % 5 === 0 || completed === plan.length) {
+        showStatus(`正在下载图片 ${completed}/${plan.length}…`);
+      }
+    });
+
+    const count = plan.length - failed.length;
+    if (!count) return { count };
+    if (failed.length) {
+      const report = `以下素材未能从现有图源下载，可稍后重新导出。\r\n\r\n${failed.sort().join("\r\n")}\r\n`;
+      add("未能下载.txt", new TextEncoder().encode(report));
+    }
+    archive.end();
+    return { blob: new Blob(chunks, { type: "application/zip" }), count, failed: failed.length };
+  }
+
+  function saveArchive(blob, name, link) {
+    if (lastDownload) {
+      URL.revokeObjectURL(lastDownload.href);
+      lastDownload.hidden = true;
+    }
+    link.href = URL.createObjectURL(blob);
+    link.download = `${safeName(name)}.zip`;
+    link.hidden = false;
+    lastDownload = link;
+    link.click();
+  }
+
+  function control(name, getPlan, label = "导出 ZIP") {
+    const box = document.createElement("div");
+    box.className = "asset-export";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-label", `${label} · ${name}`);
+    const status = document.createElement("span");
+    status.setAttribute("role", "status");
+    const download = document.createElement("a");
+    download.textContent = "重新下载 ZIP";
+    download.hidden = true;
+    const showStatus = (message) => { status.textContent = message; };
+    box.append(button, status, download);
+
+    button.addEventListener("click", async () => {
+      if (exporting) {
+        showStatus("已有导出在进行，请稍后再试。");
+        return;
+      }
+      exporting = button.disabled = true;
+      showStatus("正在整理素材…");
+      try {
+        const files = await getPlan();
+        const plan = [...new Map(files.map((file) => [file.path, file])).values()];
+        if (!plan.length) {
+          showStatus("本次没有可导出的图片。");
+          return;
+        }
+        const { blob, count, failed } = await createArchive(plan, showStatus);
+        if (!count) {
+          showStatus("没有图片下载成功，请稍后重试。");
+          return;
+        }
+        saveArchive(blob, name, download);
+        showStatus(failed
+          ? `ZIP 已生成，含 ${count} 张图片。${failed} 张未能下载，详见包内清单。`
+          : `ZIP 已生成，含 ${count} 张图片。`);
+      } catch {
+        showStatus("暂时无法生成 ZIP，请稍后重试。");
+      } finally {
+        exporting = button.disabled = false;
+      }
+    });
+    return box;
+  }
+
+  return { control, leagueHero, valorantEntry, valorantSkinArtwork, leagueBatch, valorantBatch };
+})();

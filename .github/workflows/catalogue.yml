@@ -63,7 +63,7 @@ jobs:
           ATLAS_SITE: ${{ runner.temp }}/atlas-site
         run: |
           mkdir -p "$ATLAS_SITE"
-          git archive HEAD -- .nojekyll index.html portal.css portal.js search.js \
+          git archive HEAD -- .nojekyll index.html portal.css portal.js search.js downloads.css downloads.js vendor \
             lol.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css \
             data valorant | tar -x -C "$ATLAS_SITE"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
