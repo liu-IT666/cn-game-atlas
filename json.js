@@ -57,7 +57,7 @@ function showDocument(data, heroId) {
   byId("file-name").textContent = data.fileName;
   byId("file-meta").textContent = `国服 ${data.version} 版 · 文件时间 ${data.fileTime}`;
   byId("raw-source").href = `https://game.gtimg.cn/images/lol/act/img/js/hero/${heroId}.js`;
-  byId("hero-page").href = `./?q=${heroId}`;
+  byId("hero-page").href = `./lol.html?q=${heroId}`;
   document.title = `${data.hero.title} JSON 结构 · 英雄图鉴`;
 
   for (const [key, value] of Object.entries(data)) {

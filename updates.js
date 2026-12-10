@@ -33,7 +33,7 @@
     section.append(node("h3", null, `${label} · ${items.length}`), list);
     for (const item of items) {
       const row = node("li");
-      const url = new URL("./", location.href);
+      const url = new URL(valorant ? "./" : "./lol.html", location.href);
       if (valorant) {
         url.searchParams.set("type", type);
         url.searchParams.set("id", item.id);
@@ -62,7 +62,7 @@
     if (/^\d+$/.test(entry.runId || "")) {
       const link = node("a", null, "运行记录");
       const attempt = /^\d+$/.test(entry.attempt || "") ? `/attempts/${entry.attempt}` : "";
-      link.href = `https://github.com/liu-IT666/lol-hero-atlas/actions/runs/${entry.runId}${attempt}`;
+      link.href = `https://github.com/liu-IT666/cn-game-atlas/actions/runs/${entry.runId}${attempt}`;
       date.append(link);
     }
     const groups = node("div", "update-groups");

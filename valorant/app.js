@@ -33,10 +33,6 @@ function element(tag, className, text) {
   return node;
 }
 
-function normalize(text) {
-  return (text || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-}
-
 function plain(text) {
   return (text || "").replace(/<\/?(?:p|div|br)\b[^>]*>/gi, "\n")
     .replace(/<\/?[a-z][^>]*>/gi, "").trim();
@@ -54,24 +50,15 @@ function buildEntries({ agents, weapons }) {
       ...skin, kind: "skin", context: weapon.name, parentId: weapon.id,
     }))),
   ];
-  return rows.map((row) => ({
-    ...row,
-    key: entryKey(row.kind, row.id),
-    names: [normalize(row.name), normalize(row.english)].filter(Boolean),
-    terms: [row.name, row.english, row.context].map(normalize).filter(Boolean).join(" "),
-  }));
+  return rows.map((row) => atlasSearch.index(
+    { ...row, key: entryKey(row.kind, row.id) },
+    [row.name, row.english], [row.context]
+  ));
 }
 
 function matches() {
-  const value = query.value.trim();
-  const tokens = value.split(/\s+/u).map(normalize).filter(Boolean);
-  const term = normalize(value);
-  const rank = (row) => row.names.includes(term) ? 0
-    : row.names.some((name) => name.startsWith(term)) ? 1 : 2;
-  const rows = catalogue.filter((row) =>
-    (filter === "all" || filter === row.kind) && tokens.every((token) => row.terms.includes(token))
-  );
-  return tokens.length ? rows.sort((a, b) => rank(a) - rank(b)) : rows;
+  const rows = filter === "all" ? catalogue : catalogue.filter((row) => row.kind === filter);
+  return atlasSearch.search(rows, query.value);
 }
 
 function renderDirectory() {

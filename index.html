@@ -3,97 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="referrer" content="no-referrer">
-  <title>英雄图鉴 · 英雄联盟国服</title>
+  <meta name="theme-color" content="#121415">
+  <meta name="description" content="在同一个图鉴里查询国服英雄联盟和无畏契约的英雄、特工、技能、枪械和皮肤。">
+  <title>国服游戏图鉴 · 英雄联盟与无畏契约</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./static-data.js" defer></script>
-  <script src="./lookup.js" defer></script>
-  <script src="./updates.js" defer></script>
+  <link rel="stylesheet" href="./portal.css">
+  <script src="./search.js?v=20261211" defer></script>
+  <script src="./portal.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-content">
-      <a class="brand" href="./">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">英雄图鉴</span>
-        <span class="brand-region">英雄联盟国服</span>
-      </a>
-      <form class="search" id="search" role="search">
-        <label class="sr-only" for="query">搜索英雄</label>
-        <span class="search-icon" aria-hidden="true"></span>
-        <input id="query" name="q" type="search" placeholder="输入英雄名、皮肤名或 ID" maxlength="80" required autocomplete="off">
-        <button class="search-submit" type="submit">查询</button>
-      </form>
-    </div>
+  <header class="shell masthead">
+    <a href="./" class="brand">国服游戏图鉴</a>
+    <nav aria-label="游戏图鉴">
+      <a href="./lol.html">英雄联盟</a>
+      <a href="./valorant/">无畏契约</a>
+    </nav>
   </header>
-
-  <main class="shell" id="main">
-    <div class="sync-toolbar">
-      <nav class="atlas-links" aria-label="图鉴导航">
-        <a href="./latest.html" class="latest-link">最新上线 <span aria-hidden="true">↗</span></a>
-        <a href="./valorant/" class="latest-link">无畏契约 <span aria-hidden="true">↗</span></a>
-      </nav>
-      <p>最近成功同步（北京时间） <time id="recent-sync">读取中…</time></p>
-    </div>
-    <p id="status" class="status" role="status">正在加载英雄资料…</p>
-    <section id="candidates" class="candidates" aria-labelledby="candidate-title" hidden>
-      <h1 id="candidate-title">搜索结果</h1>
-      <div id="candidate-list"></div>
+  <main class="shell">
+    <section class="intro" aria-labelledby="intro-title">
+      <h1 id="intro-title">国服游戏图鉴</h1>
+      <p>查英雄和特工技能，找枪械与皮肤。</p>
+      <form id="atlas-form" role="search">
+        <label class="sr-only" for="atlas-query">搜索两个游戏的图鉴</label>
+        <input id="atlas-query" type="search" autocomplete="off" maxlength="80" required placeholder="输入名称，如 亚索、捷风、狂徒">
+        <button type="submit">搜索</button>
+      </form>
+      <p id="atlas-status" class="status" role="status"></p>
+      <ul id="atlas-results" class="results" aria-label="查询结果" hidden></ul>
+      <button id="atlas-more" class="more" type="button" hidden>显示更多</button>
     </section>
-
-    <div id="result" hidden>
-      <section class="hero" aria-labelledby="hero-name">
-        <img class="hero-art" id="hero-art" alt="">
-        <div class="hero-veil"></div>
-        <div class="hero-copy">
-          <p class="hero-title" id="hero-title"></p>
-          <h1 id="hero-name"></h1>
-          <div class="hero-meta">
-            <span class="hero-alias" id="hero-alias"></span>
-            <div class="hero-roles" id="hero-roles"></div>
+    <div class="catalogues">
+      <section class="catalogue lol" aria-labelledby="lol-title">
+        <a class="cover" href="./lol.html">
+          <img src="https://game.gtimg.cn/images/lol/act/img/skin/big_0c0389a2-8bc6-4940-a38c-ed6008f1241e.jpg" alt="">
+          <div class="cover-copy">
+            <h2 id="lol-title">英雄联盟</h2>
+            <p>英雄 · 技能 · 皮肤</p>
           </div>
-        </div>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="history" href="./latest.html" aria-label="英雄联盟最新上线">最新上线 <span aria-hidden="true">↗</span></a>
       </section>
-
-      <div class="details">
-        <section class="skills" aria-labelledby="skill-title">
-          <div class="section-heading">
-            <h2 id="skill-title">技能</h2>
+      <section class="catalogue val" aria-labelledby="val-title">
+        <a class="cover" href="./valorant/">
+          <img src="https://game.gtimg.cn/images/val/agamezlk/bigpic/02.png" alt="">
+          <div class="cover-copy">
+            <h2 id="val-title">无畏契约</h2>
+            <p>特工 · 技能 · 枪械 · 皮肤</p>
           </div>
-          <div class="skill-panel">
-            <div class="skill-choices" id="skill-choices" role="group" aria-label="选择技能"></div>
-            <div class="skill-body" id="skill-body" aria-live="polite">
-              <h3 id="spell-name"></h3>
-              <p id="spell-text"></p>
-            </div>
-          </div>
-        </section>
-        <section class="skins" aria-labelledby="skin-title">
-          <div class="section-heading">
-            <h2 id="skin-title">皮肤</h2>
-            <span id="skin-count"></span>
-          </div>
-          <div class="skin-grid" id="skin-grid"></div>
-        </section>
-      </div>
-      <footer class="source">
-        <span id="snapshot"></span>
-        <span class="source-links">
-          <a id="json-link">JSON 结构</a>
-          <a id="source-link" target="_blank" rel="noopener noreferrer">国服资料来源 <span aria-hidden="true">↗</span></a>
-        </span>
-      </footer>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="history" href="./valorant/latest.html" aria-label="无畏契约最新上线">最新上线 <span aria-hidden="true">↗</span></a>
+      </section>
     </div>
   </main>
-
-  <dialog id="skin-preview" aria-labelledby="preview-title">
-    <div class="preview-header">
-      <h2 id="preview-title"></h2>
-      <form method="dialog"><button class="preview-close" type="submit" aria-label="关闭预览">×</button></form>
-    </div>
-    <div class="preview-body" id="preview-body"></div>
-  </dialog>
 </body>
 </html>
