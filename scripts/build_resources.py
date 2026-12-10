@@ -11,9 +11,10 @@ from sync_data import ROOT, encode, fetch_json, read_json, validate_link
 
 
 DDRAGON = "https://ddragon.leagueoflegends.com"
-CDRAGON = "https://raw.communitydragon.org/latest/game/assets"
+COMMUNITY_DRAGON = "https://raw.communitydragon.org"
+CDRAGON = f"{COMMUNITY_DRAGON}/latest/game/assets"
 MAPS = "https://valorant-api.com/v1/maps"
-COMMUNITY_PERKS = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global"
+COMMUNITY_PERKS = f"{COMMUNITY_DRAGON}/latest/plugins/rcp-be-lol-game-data/global"
 DIRECTORY = ROOT / "resources"
 ITEM_MODES = {
     "11": ("rift", "召唤师峡谷"),
@@ -25,6 +26,7 @@ ITEM_CLASSES = {
     "magic": {"SpellDamage", "MagicPenetration", "SpellVamp"},
     "defense": {"Health", "HealthRegen", "Armor", "SpellBlock", "MagicResist", "Tenacity"},
 }
+ITEM_TIERS = {4: "epic", 5: "legendary"}
 # Data Dragon lists maps, which can be shared by distinct modes. These item ID series
 # represent separately balanced versions even when their map flags overlap.
 ITEM_SERIES = {
@@ -167,7 +169,29 @@ def item_classes(tags):
     return [kind for kind, stats in ITEM_CLASSES.items() if stats & tags]
 
 
-def league_items(base, items, maps):
+def load_item_ranks(version):
+    patch = version.rsplit(".", 1)[0]
+    url = f"{COMMUNITY_DRAGON}/{patch}/game/items.cdtb.bin.json"
+    # The property dump also contains spells and effects alongside the item records.
+    dump = fetch_json(url, max_bytes=32_000_000)
+    return {
+        str(record["itemID"]): record.get("epicness", 0)
+        for record in dump.values()
+        if isinstance(record, dict) and record.get("__type") == "ItemData" and "itemID" in record
+    }
+
+
+def item_tier(item, rank):
+    if rank == 0:
+        # The client omits this field on basic components and on several utility items.
+        tags = set(item["tags"])
+        if (tags and not {"Consumable", "Trinket"} & tags
+                and item["gold"]["purchasable"] and item.get("inStore", True) and not item.get("from")):
+            return "basic"
+    return ITEM_TIERS.get(rank)
+
+
+def league_items(base, items, maps, ranks):
     rift_first = sorted(items.items(), key=lambda row: not row[1]["maps"].get("11"))
     for identifier, item in rift_first:
         name = item["name"].strip()
@@ -188,6 +212,7 @@ def league_items(base, items, maps):
             map_names = [special or series[1]]
         else:
             map_names = [maps.get(key, {}).get("MapName") or f"地图 {key}" for key in active_maps]
+        tier = item_tier(item, ranks.get(identifier))
         yield entry(
             f"item-{identifier}", "item", "装备", name,
             [image("装备图标", f"{base}/img/item/{icon}")],
@@ -195,6 +220,7 @@ def league_items(base, items, maps):
             aliases=[identifier], description=plain(item.get("plaintext")),
             modes=[mode for mode, _ in modes],
             classes=item_classes(item["tags"]),
+            tiers=[tier] if tier else [],
         )
 
 
@@ -203,17 +229,21 @@ def league():
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Unexpected Data Dragon version")
     base = f"{DDRAGON}/cdn/{version}"
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         runes = pool.submit(fetch_json, f"{base}/data/zh_CN/runesReforged.json")
         spells = pool.submit(fetch_json, f"{base}/data/zh_CN/summoner.json")
         shards = pool.submit(fetch_json, f"{COMMUNITY_PERKS}/zh_cn/v1/perks.json")
         items = pool.submit(fetch_json, f"{base}/data/zh_CN/item.json")
         maps = pool.submit(fetch_json, f"{base}/data/zh_CN/map.json")
+        ranks = pool.submit(load_item_ranks, version)
         rune_styles = runes.result()
         summoner_spells = spells.result()["data"]
         perks = shards.result()
         item_data = items.result()["data"]
         map_data = maps.result()["data"]
+        item_ranks = ranks.result()
+    if len(item_data.keys() & item_ranks.keys()) < len(item_data) * 0.9:
+        raise ValueError("The item tiers do not match the Data Dragon patch")
     result = list(rift_entries())
     if len(rune_styles) != 5:
         raise ValueError("Expected all five rune styles")
@@ -248,7 +278,7 @@ def league():
                             context="召唤师峡谷" if "CLASSIC" in spell["modes"] else "极地大乱斗",
                             aliases=[spell["id"].removeprefix("Summoner")], description=plain(spell["description"])))
     result.extend(league_skills())
-    result.extend(league_items(base, item_data, map_data))
+    result.extend(league_items(base, item_data, map_data, item_ranks))
     return {"version": version, "entries": result}
 
 

@@ -26,6 +26,7 @@
   const itemFilters = [
     { group: byId("item-modes"), parameter: "mode", field: "modes" },
     { group: byId("item-classes"), parameter: "class", field: "classes" },
+    { group: byId("item-tiers"), parameter: "tier", field: "tiers" },
   ].map((setting) => {
     const buttons = [...setting.group.querySelectorAll("button")];
     const value = params.get(setting.parameter);

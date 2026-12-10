@@ -48,7 +48,7 @@ def version_key(value):
     return tuple(int(part) for part in value.split("."))
 
 
-def fetch_json(url):
+def fetch_json(url, *, max_bytes=5_000_000):
     for attempt in range(4):
         try:
             request = Request(url, headers={
@@ -56,9 +56,9 @@ def fetch_json(url):
                 "User-Agent": "LoL-Hero-Atlas/1.0",
             })
             with urlopen(request, timeout=12) as response:
-                data = response.read(5_000_001)
-            if len(data) > 5_000_000:
-                raise ValueError("response exceeds 5 MB")
+                data = response.read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise ValueError(f"response exceeds {max_bytes:,} bytes")
             return json.loads(data)
         except (URLError, TimeoutError, HTTPException, ValueError) as error:
             if attempt == 3:
