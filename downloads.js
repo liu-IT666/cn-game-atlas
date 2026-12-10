@@ -181,7 +181,8 @@ const atlasExport = (() => {
           const bytes = new Uint8Array(await response.arrayBuffer());
           if (!bytes.length) throw new Error("Empty image");
           return { bytes, name: `${file.path}.${extensions[type]}` };
-        }, { credentials: "omit" });
+        // Some image CDNs only send CORS headers when an Origin is present.
+        }, { credentials: "omit", cache: "reload" });
       } catch {
         // The next source may contain a usable copy of the image.
       }
