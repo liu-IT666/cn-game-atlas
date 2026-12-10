@@ -38,12 +38,20 @@
   const list = byId("resource-list");
   const bulk = byId("resource-bulk");
   const more = byId("resource-more");
+  const selectionBar = byId("item-selection");
+  const selectionCount = byId("item-selection-count");
+  const selectionClear = byId("item-selection-clear");
   const pageSize = 40;
   let limit = pageSize;
   let filter = Object.hasOwn(game.filters, params.get("type")) ? params.get("type") : "all";
   let selectedId = params.get("id");
   let entries = [];
   let matches = [];
+  let checkedItemIds = new Set();
+  const selectionExport = atlasExport.control(
+    `${game.name} - 已选装备`, () => exportFiles(matches.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
+  );
+  byId("item-selection-export").append(selectionExport);
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -144,6 +152,30 @@
     if (focus) title.focus();
   }
 
+  function renderItemSelection() {
+    selectionBar.hidden = filter !== "item";
+    const count = checkedItemIds.size;
+    selectionCount.textContent = `已选 ${count.toLocaleString("zh-CN")} 件`;
+    selectionClear.hidden = !count;
+    selectionExport.hidden = !count;
+  }
+
+  function itemCheckbox(entry, caption) {
+    const label = node("label", "item-checkbox");
+    label.title = "勾选导出";
+    const box = node("input");
+    box.type = "checkbox";
+    box.checked = checkedItemIds.has(entry.id);
+    box.setAttribute("aria-label", `勾选 ${entry.name} ${caption}`);
+    box.addEventListener("change", () => {
+      if (box.checked) checkedItemIds.add(entry.id);
+      else checkedItemIds.delete(entry.id);
+      renderItemSelection();
+    });
+    label.append(box);
+    return label;
+  }
+
   function appendResults(start = 0) {
     for (const entry of matches.slice(start, limit)) {
       const row = node("li");
@@ -165,6 +197,10 @@
         renderDetail(entry, true);
       });
       row.append(button);
+      if (filter === "item") {
+        row.className = "selectable-item";
+        row.append(itemCheckbox(entry, caption));
+      }
       list.append(row);
     }
     more.hidden = limit >= matches.length;
@@ -180,11 +216,15 @@
       if (filter === "radar") return hasRadar(entry);
       return filter === "all" || entry.type === filter;
     }), query.value);
+    checkedItemIds = new Set(filter === "item"
+      ? matches.filter(({id}) => checkedItemIds.has(id)).map(({id}) => id)
+      : []);
     const selected = matches.find((entry) => entry.id === selectedId);
     selectedId = selected?.id;
     renderDetail(selected);
     list.replaceChildren();
     appendResults();
+    renderItemSelection();
     status.textContent = matches.length ? `共 ${matches.length.toLocaleString("zh-CN")} 条资源` : "没有匹配的资源。";
     const enabled = matches.length && (filter !== "all" || query.value.trim());
     const title = [game.filters[filter], ...active.map(({selected}) => selected.textContent), query.value.trim()]
@@ -259,6 +299,13 @@
     if (query.value || !entries.length) return;
     render();
     updateLocation();
+  });
+  selectionClear.addEventListener("click", () => {
+    checkedItemIds.clear();
+    const boxes = list.querySelectorAll(".item-checkbox input");
+    for (const box of boxes) box.checked = false;
+    renderItemSelection();
+    boxes[0]?.focus();
   });
   more.addEventListener("click", () => {
     const first = limit;

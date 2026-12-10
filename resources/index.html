@@ -9,10 +9,10 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../portal.css?v=20261211-resources">
   <link rel="stylesheet" href="../downloads.css">
-  <link rel="stylesheet" href="./resources.css?v=20261211-item-classes">
+  <link rel="stylesheet" href="./resources.css?v=20261211-item-selection">
   <script src="../search.js?v=20261211" defer></script>
   <script src="../downloads.js?v=20261211-resource-cors" defer></script>
-  <script src="./resources.js?v=20261211-item-tiers" defer></script>
+  <script src="./resources.js?v=20261211-item-selection" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -63,6 +63,13 @@
     <div class="resource-toolbar">
       <p id="resource-status" role="status">正在读取资源…</p>
       <div id="resource-bulk"></div>
+    </div>
+    <div id="item-selection" class="item-selection" role="group" aria-label="勾选装备导出" hidden>
+      <p id="item-selection-count" role="status" aria-atomic="true">已选 0 件</p>
+      <div class="item-selection-actions">
+        <button id="item-selection-clear" type="button" hidden>清空选择</button>
+        <div id="item-selection-export"></div>
+      </div>
     </div>
     <ul id="resource-list" class="resource-list" aria-label="资源列表"></ul>
     <button id="resource-more" class="more" type="button" hidden>显示更多</button>
