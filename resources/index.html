@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121415">
+  <meta name="description" content="查看和打包英雄联盟野怪、建筑、符文、技能，以及无畏契约地图和雷达图。">
+  <title>资源库 · 国服游戏图鉴</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../portal.css?v=20261211-resources">
+  <link rel="stylesheet" href="../downloads.css">
+  <link rel="stylesheet" href="./resources.css">
+  <script src="../search.js?v=20261211" defer></script>
+  <script src="../downloads.js?v=20261211-resources" defer></script>
+  <script src="./resources.js" defer></script>
+</head>
+<body>
+  <header class="shell masthead">
+    <a class="brand" href="../">国服游戏图鉴</a>
+    <nav aria-label="图鉴导航">
+      <a href="../">总首页</a>
+      <a href="../latest.html">最新上线</a>
+      <a href="./" aria-current="page">资源库</a>
+    </nav>
+  </header>
+  <main class="shell resource-page">
+    <section class="intro" aria-labelledby="resource-title">
+      <h1 id="resource-title">资源库</h1>
+      <nav class="release-filters" aria-label="选择游戏">
+        <a href="./?game=lol" data-game="lol">英雄联盟</a>
+        <a href="./?game=valorant" data-game="valorant">无畏契约</a>
+      </nav>
+      <form id="resource-search" role="search">
+        <label class="sr-only" for="resource-query">搜索资源</label>
+        <input id="resource-query" type="search" maxlength="80" required autocomplete="off">
+        <button type="submit">搜索</button>
+      </form>
+      <div class="resource-filters" id="resource-filters" role="group" aria-label="按资源类型筛选"></div>
+    </section>
+    <section id="resource-detail" class="resource-detail" aria-labelledby="resource-name" hidden></section>
+    <div class="resource-toolbar">
+      <p id="resource-status" role="status">正在读取资源…</p>
+      <div id="resource-bulk"></div>
+    </div>
+    <ul id="resource-list" class="resource-list" aria-label="资源列表"></ul>
+    <button id="resource-more" class="more" type="button" hidden>显示更多</button>
+    <footer class="resource-sources" id="resource-sources"></footer>
+  </main>
+</body>
+</html>

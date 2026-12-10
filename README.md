@@ -6,6 +6,12 @@
 
 [无畏图鉴](https://liu-it666.github.io/cn-game-atlas/valorant/)支持按国服特工、枪械和皮肤的中英文名模糊搜索，容许常见错字、漏字和相邻字母颠倒，显示技能说明与可用图片。特工和枪械优先加载腾讯国服图片。皮肤先加载 ValAsset 的缩略图，遇到超时或失败时尝试 Valorant-API 素材。需要刷新资料快照时，在仓库根目录运行 `python3 scripts/build_valorant.py`。 [腾讯国服资料](https://val.qq.com/game-data.html) · [ValAsset](https://v.buguoguo.cn/openapi/) · [Valorant-API](https://valorant-api.com/)
 
+## 资源库
+
+资源库可查询英雄联盟的野怪、建筑、峡谷图标、符文、英雄技能和召唤师技能，以及无畏契约的地图原画、雷达图和地图点位。支持按游戏和资源类型筛选，并打包单个条目或当前筛选结果。资源名称也纳入总首页搜索。 [资源库](https://liu-it666.github.io/cn-game-atlas/resources/)
+
+英雄技能取自腾讯国服快照，符文与召唤师技能取自 Riot Data Dragon，峡谷图标使用 CommunityDragon。无畏契约地图使用 Valorant-API 的简体中文目录，部分训练或特殊玩法地图缺少雷达图。资源目录随每月同步刷新，首次收录后的新增条目会进入「最新上线」。
+
 ## 图片导出
 
 在英雄、特工或枪械详情点击「导出 ZIP」，即可打包该条目的图片。英雄包包括头像、技能图标、皮肤原画、载入图和已有的炫彩图。特工包包括立绘和技能图标，枪械包包括枪械图和皮肤。打开「最新上线」，有新增内容的批次会提供「导出本批 ZIP」。

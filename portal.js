@@ -16,6 +16,8 @@
   const catalogues = [
     { name: "英雄联盟", url: "./data/index.json", build: leagueEntries },
     { name: "无畏契约", url: "./valorant/data.json", build: valorantEntries },
+    { name: "英雄联盟资源", url: "./resources/lol.json", build: (data) => resourceEntries(data, "lol", "英雄联盟") },
+    { name: "无畏契约地图", url: "./resources/valorant.json", build: (data) => resourceEntries(data, "valorant", "无畏契约") },
   ];
   const catalogueRequests = new Map();
   let matches = [];
@@ -48,6 +50,14 @@
       ...data.weapons.map((weapon) => entry(weapon, "weapon", weapon.english)),
       ...data.weapons.flatMap((weapon) => weapon.skins.map((skin) => entry(skin, "skin", weapon.name))),
     ];
+  }
+
+  function resourceEntries(data, gameKey, game) {
+    return data.entries.map((entry) => atlasSearch.index({
+      game, type: entry.category, name: entry.name,
+      context: entry.context,
+      href: `./resources/?${new URLSearchParams({ game: gameKey, id: entry.id })}`,
+    }, [entry.name], [entry.category, entry.context, ...(entry.aliases || [])]));
   }
 
   function loadCatalogue({ name, url, build }) {

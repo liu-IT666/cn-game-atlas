@@ -5,11 +5,11 @@
   const games = {
     lol: {
       name: "英雄联盟", source: "data/sync.json", page: "lol.html",
-      categories: [["heroes", "英雄", "hero"], ["skins", "皮肤", "skin"]],
+      categories: [["heroes", "英雄", "hero"], ["skins", "皮肤", "skin"], ["resources", "资源", "resource"]],
     },
     valorant: {
       name: "无畏契约", source: "valorant/sync.json", page: "valorant/",
-      categories: [["agents", "特工", "agent"], ["weapons", "枪械", "weapon"], ["skins", "皮肤", "skin"]],
+      categories: [["agents", "特工", "agent"], ["weapons", "枪械", "weapon"], ["skins", "皮肤", "skin"], ["resources", "资源", "resource"]],
     },
   };
   const china = { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" };
@@ -51,8 +51,11 @@
   }
 
   function itemLink(game, type, item) {
-    const url = new URL(game.page, root);
-    if (game === games.valorant) {
+    const url = new URL(type === "resource" ? "resources/" : game.page, root);
+    if (type === "resource") {
+      url.searchParams.set("game", game === games.valorant ? "valorant" : "lol");
+      url.searchParams.set("id", item.id);
+    } else if (game === games.valorant) {
       url.searchParams.set("type", type);
       url.searchParams.set("id", item.id);
     } else {
@@ -71,7 +74,7 @@
     for (const item of items) {
       const row = node("li");
       const link = itemLink(game, type, item);
-      const subtitle = item.heroName || item.weaponName || item.title;
+      const subtitle = item.heroName || item.weaponName || item.title || item.category;
       if (subtitle) link.append(node("small", null, subtitle));
       row.append(link);
       list.append(row);
@@ -98,8 +101,8 @@
     groups.append(...additions.map((group) => renderItems(game, group)));
     if (additions.length) {
       const stampText = entry.checkedAt.slice(0, 19).replace("T", " ").replaceAll(":", "-");
-      const plan = game === games.valorant ? atlasExport.valorantBatch : atlasExport.leagueBatch;
-      date.append(atlasExport.control(`${game.name} - ${stampText} 新增素材`, () => plan(entry), "导出本批 ZIP"));
+      date.append(atlasExport.control(`${game.name} - ${stampText} 新增素材`,
+        () => atlasExport.syncBatch(row.dataset.game, entry), "导出本批 ZIP"));
     } else {
       groups.append(node("p", null, "本次同步没有新增内容。"));
     }

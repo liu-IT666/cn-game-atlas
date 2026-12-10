@@ -22,7 +22,7 @@ jobs:
       contents: write
     outputs:
       publish: ${{ steps.site.outputs.publish }}
-      sync_failed: ${{ steps.lol_sync.outcome == 'failure' || steps.valorant_sync.outcome == 'failure' }}
+      sync_failed: ${{ steps.lol_sync.outcome == 'failure' || steps.valorant_sync.outcome == 'failure' || steps.lol_resources.outcome == 'failure' || steps.valorant_resources.outcome == 'failure' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,16 +40,32 @@ jobs:
         continue-on-error: true
         run: python3 scripts/build_valorant.py --record-sync
 
+      - name: Refresh League of Legends resources
+        id: lol_resources
+        if: github.event_name != 'push' && steps.lol_sync.outcome == 'success'
+        continue-on-error: true
+        run: python3 -B scripts/build_resources.py lol
+
+      - name: Refresh Valorant map resources
+        id: valorant_resources
+        if: github.event_name != 'push' && steps.valorant_sync.outcome == 'success'
+        continue-on-error: true
+        run: python3 -B scripts/build_resources.py valorant
+
       - name: Commit catalogue and sync history changes
         if: github.event_name != 'push'
         env:
           LOL_SYNC: ${{ steps.lol_sync.outcome }}
           VALORANT_SYNC: ${{ steps.valorant_sync.outcome }}
+          LOL_RESOURCES: ${{ steps.lol_resources.outcome }}
+          VALORANT_RESOURCES: ${{ steps.valorant_resources.outcome }}
         run: |
           if [[ "$LOL_SYNC" == "success" ]]; then git add -- data; fi
           if [[ "$VALORANT_SYNC" == "success" ]]; then
             git add -- valorant/data.json valorant/sync.json
           fi
+          if [[ "$LOL_RESOURCES" == "success" ]]; then git add -- resources/lol.json; fi
+          if [[ "$VALORANT_RESOURCES" == "success" ]]; then git add -- resources/valorant.json; fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
@@ -65,7 +81,7 @@ jobs:
           mkdir -p "$ATLAS_SITE"
           git archive HEAD -- .nojekyll index.html portal.css portal.js search.js downloads.css downloads.js vendor \
             lol.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css \
-            data valorant | tar -x -C "$ATLAS_SITE"
+            data valorant resources | tar -x -C "$ATLAS_SITE"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
           printf '%s\n' "$revision" > "$ATLAS_SITE/revision.txt"
           LIVE_REVISION="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY##*/}/revision.txt"

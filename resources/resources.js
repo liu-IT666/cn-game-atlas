@@ -1,0 +1,229 @@
+"use strict";
+
+(() => {
+  const games = {
+    lol: {
+      name: "英雄联盟", placeholder: "搜索野怪、符文或技能，如 大龙、征服者、崔丝塔娜",
+      filters: { monster: "野怪", building: "建筑物", rune: "符文", skill: "英雄技能", summoner: "召唤师技能", rift: "峡谷图标" },
+      sources: [
+        ["腾讯国服英雄数据", "https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js"],
+        ["Riot Data Dragon", "https://support-developer.riotgames.com/hc/en-us/articles/22698698001939-League-of-Legends"],
+        ["CommunityDragon", "https://communitydragon.org/docs/assets"],
+      ],
+    },
+    valorant: {
+      name: "无畏契约", placeholder: "搜索地图，如 亚海悬城、Ascent",
+      filters: { map: "地图", radar: "雷达地图" },
+      sources: [["Valorant-API 简体中文数据", "https://valorant-api.com/"]],
+    },
+  };
+  const params = new URLSearchParams(location.search);
+  const gameKey = params.get("game") === "valorant" ? "valorant" : "lol";
+  const game = games[gameKey];
+  const byId = (id) => document.getElementById(id);
+  const query = byId("resource-query");
+  const types = byId("resource-filters");
+  const detail = byId("resource-detail");
+  const status = byId("resource-status");
+  const list = byId("resource-list");
+  const bulk = byId("resource-bulk");
+  const more = byId("resource-more");
+  const pageSize = 40;
+  let limit = pageSize;
+  let filter = Object.hasOwn(game.filters, params.get("type")) ? params.get("type") : "all";
+  let selectedId = params.get("id");
+  let entries = [];
+  let matches = [];
+
+  function node(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function hasRadar(entry) {
+    return entry.images.some((image) => image.label === "雷达地图");
+  }
+
+  function picturesFor(entry) {
+    return filter === "radar" ? entry.images.filter((image) => image.label === "雷达地图") : entry.images;
+  }
+
+  function exportFiles(rows) {
+    return atlasExport.resourceFiles(game.name, rows, filter === "radar");
+  }
+
+  function updateLocation() {
+    const args = new URLSearchParams({ game: gameKey });
+    if (filter !== "all") args.set("type", filter);
+    if (query.value.trim()) args.set("q", query.value.trim());
+    if (selectedId) args.set("id", selectedId);
+    history.replaceState(null, "", `?${args}`);
+  }
+
+  function imageFrame(picture, alt, eager = false) {
+    const frame = node("span", "resource-art");
+    const image = node("img");
+    image.alt = alt;
+    image.loading = eager ? "eager" : "lazy";
+    image.decoding = "async";
+    const sources = picture.urls.values();
+    function next() {
+      const url = sources.next();
+      if (url.done) {
+        frame.replaceChildren(node("small", null, "图片暂不可用"));
+        return;
+      }
+      image.src = url.value;
+    }
+    image.addEventListener("error", next);
+    frame.append(image);
+    next();
+    return frame;
+  }
+
+  function renderDetail(entry, focus = false) {
+    if (!entry) {
+      detail.hidden = true;
+      detail.replaceChildren();
+      return;
+    }
+    detail.hidden = false;
+    const copy = node("div", "resource-detail-copy");
+    const title = node("h2", null, entry.name);
+    title.id = "resource-name";
+    title.tabIndex = -1;
+    copy.append(node("p", "resource-meta", [entry.category, entry.context].filter(Boolean).join(" · ")), title);
+    if (entry.description) copy.append(node("p", "resource-description", entry.description));
+    if (entry.heroId) {
+      const link = node("a", "resource-link", "查看英雄详情 ↗");
+      link.href = `../lol.html?q=${encodeURIComponent(entry.heroId)}`;
+      copy.append(link);
+    }
+    const files = exportFiles([entry]);
+    copy.append(atlasExport.control(`${game.name} - ${entry.name} 素材`, () => files));
+    const gallery = node("div", "resource-gallery");
+    if (entry.type === "map") gallery.classList.add("map-gallery");
+    for (const picture of picturesFor(entry)) {
+      const link = node("a", "resource-picture");
+      link.href = picture.urls[0];
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.append(imageFrame(picture, "", true), node("span", null, `${picture.label} ↗`));
+      gallery.append(link);
+    }
+    detail.replaceChildren(copy, gallery);
+    if (entry.type === "map" && !hasRadar(entry)) {
+      detail.append(node("p", "resource-meta", "资料源暂未提供该地图的雷达图。"));
+    }
+    if (entry.callouts?.length) {
+      const landmarks = node("details", "resource-callouts");
+      const callouts = node("ul");
+      callouts.append(...entry.callouts.map((name) => node("li", null, name)));
+      landmarks.append(node("summary", null, `地图点位 · ${entry.callouts.length}`), callouts);
+      detail.append(landmarks);
+    }
+    if (focus) title.focus();
+  }
+
+  function appendResults(start = 0) {
+    for (const entry of matches.slice(start, limit)) {
+      const row = node("li");
+      const button = node("button", "resource-card");
+      button.type = "button";
+      if (entry.type === "map") button.classList.add("map-card");
+      if (entry.id === selectedId) button.setAttribute("aria-current", "true");
+      button.append(imageFrame(picturesFor(entry)[0], ""), node("strong", null, entry.name),
+        node("small", null, entry.context || (filter === "radar" ? "雷达地图" : entry.category)));
+      button.addEventListener("click", () => {
+        list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+        button.setAttribute("aria-current", "true");
+        selectedId = entry.id;
+        updateLocation();
+        renderDetail(entry, true);
+      });
+      row.append(button);
+      list.append(row);
+    }
+    more.hidden = limit >= matches.length;
+  }
+
+  function render() {
+    limit = pageSize;
+    matches = atlasSearch.search(entries.filter((entry) => {
+      if (filter === "radar") return hasRadar(entry);
+      return filter === "all" || entry.type === filter;
+    }), query.value);
+    const selected = matches.find((entry) => entry.id === selectedId);
+    selectedId = selected?.id;
+    renderDetail(selected);
+    list.replaceChildren();
+    appendResults();
+    status.textContent = matches.length ? `共 ${matches.length.toLocaleString("zh-CN")} 条资源` : "没有匹配的资源。";
+    const enabled = matches.length && (filter !== "all" || query.value.trim());
+    const title = game.filters[filter] || query.value.trim();
+    bulk.replaceChildren(...(enabled ? [atlasExport.control(
+      `${game.name} - ${title} 素材`, () => exportFiles(matches), "导出筛选结果 ZIP"
+    )] : []));
+    for (const button of types.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.type === filter));
+    }
+  }
+
+  async function load() {
+    document.querySelector(`[data-game="${gameKey}"]`).setAttribute("aria-current", "page");
+    query.placeholder = game.placeholder;
+    query.value = params.get("q") || "";
+    const footer = byId("resource-sources");
+    footer.append("素材来源");
+    for (const [label, url] of game.sources) {
+      const link = node("a", null, `${label} ↗`);
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      footer.append(link);
+    }
+    try {
+      const response = await fetch(`./${gameKey}.json`, { cache: "no-cache" });
+      if (!response.ok) throw new Error("No resource catalogue");
+      const data = await response.json();
+      entries = data.entries.map((entry) => atlasSearch.index(entry,
+        [entry.name, ...(entry.aliases || [])], [entry.category, entry.context]));
+      for (const [value, label] of Object.entries({ all: "全部", ...game.filters })) {
+        const button = node("button", null, label);
+        button.type = "button";
+        button.dataset.type = value;
+        button.addEventListener("click", () => {
+          filter = value;
+          render();
+          updateLocation();
+        });
+        types.append(button);
+      }
+      if (data.version) footer.append(node("span", null, `Data Dragon ${data.version}`));
+      render();
+    } catch {
+      status.textContent = "暂时无法读取资源，请刷新重试。";
+    }
+  }
+
+  query.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!entries.length) return;
+    render();
+    updateLocation();
+  });
+  query.addEventListener("input", () => {
+    if (query.value || !entries.length) return;
+    render();
+    updateLocation();
+  });
+  more.addEventListener("click", () => {
+    const first = limit;
+    limit += pageSize;
+    appendResults(first);
+    list.children[first]?.firstElementChild.focus();
+  });
+  load();
+})();

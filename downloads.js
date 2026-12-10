@@ -145,6 +145,33 @@ const atlasExport = (() => {
     ];
   }
 
+  function resourceFiles(game, entries, radarOnly = false) {
+    return entries.flatMap((entry) => entry.images
+      .filter((image) => !radarOnly || image.label === "雷达地图")
+      .map((image) => asset([game, entry.category, `${entry.name} ${entry.id}`, image.label], image.urls)));
+  }
+
+  async function resourceBatch(gameKey, items) {
+    if (!items.length) return [];
+    const name = gameKey === "lol" ? "英雄联盟" : "无畏契约";
+    const catalogue = await readCatalogue(`resources/${gameKey}.json`).catch(() => null);
+    const available = new Map((catalogue?.entries || []).map((entry) => [entry.id, entry]));
+    return items.flatMap((item) => {
+      const entry = available.get(item.id);
+      return entry ? resourceFiles(name, [entry]) : [asset(["资料不可用", item.name])];
+    });
+  }
+
+  async function syncBatch(gameKey, entry) {
+    const classic = [entry.heroes, entry.agents, entry.weapons, entry.skins].some((items) => items?.length);
+    const buildClassic = gameKey === "lol" ? leagueBatch : valorantBatch;
+    const [items, resources] = await Promise.all([
+      classic ? buildClassic(entry) : [],
+      resourceBatch(gameKey, entry.resources || []),
+    ]);
+    return [...items, ...resources];
+  }
+
   async function downloadImage(file) {
     for (const url of file.urls) {
       try {
@@ -258,5 +285,5 @@ const atlasExport = (() => {
     return box;
   }
 
-  return { control, leagueHero, valorantEntry, valorantSkinArtwork, leagueBatch, valorantBatch };
+  return { control, leagueHero, valorantEntry, valorantSkinArtwork, resourceFiles, syncBatch };
 })();
