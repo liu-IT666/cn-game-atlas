@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>JSON 结构 · 英雄图鉴</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./json.css">
+  <script src="./json.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-content">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">英雄图鉴</span>
+        <span class="brand-region">英雄联盟国服</span>
+      </a>
+      <a class="back-to-hero" id="hero-page" href="./">返回英雄查询</a>
+    </div>
+  </header>
+  <main class="shell json-viewer">
+    <p class="status" role="status" id="load-status">正在读取英雄数据…</p>
+    <section id="viewer" hidden aria-labelledby="viewer-title">
+      <div class="json-header">
+        <div>
+          <p class="file-name" id="file-name"></p>
+          <h1 id="viewer-title"></h1>
+          <div class="json-meta">
+            <span id="file-meta"></span>
+            <a id="raw-source" target="_blank" rel="noopener noreferrer">腾讯原地址 <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="json-workspace">
+        <nav class="json-outline" aria-labelledby="outline-heading">
+          <h2 id="outline-heading">顶层字段</h2>
+          <div id="outline-items"></div>
+        </nav>
+        <section class="json-panel" aria-label="JSON 查看器">
+          <div class="json-toolbar">
+            <div class="json-modes" role="group" aria-label="显示方式">
+              <button id="tree-mode" type="button" aria-pressed="true">结构树</button>
+              <button id="text-mode" type="button" aria-pressed="false">格式化 JSON</button>
+            </div>
+            <button id="copy-json" class="copy-json" type="button">复制 JSON</button>
+          </div>
+          <div class="json-content" id="json-tree"></div>
+          <pre class="json-content" id="json-text" tabindex="0" hidden></pre>
+          <p id="copy-status" class="sr-only" role="status"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
