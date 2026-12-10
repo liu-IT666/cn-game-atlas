@@ -47,7 +47,7 @@ jobs:
           LIVE_REVISION: https://liu-it666.github.io/lol-hero-atlas/revision.txt
         run: |
           mkdir -p "$ATLAS_SITE"
-          cp -R .nojekyll index.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css data "$ATLAS_SITE"
+          cp -R .nojekyll index.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css data valorant "$ATLAS_SITE"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
           printf '%s\n' "$revision" > "$ATLAS_SITE/revision.txt"
           live="$(curl --fail --silent --max-time 10 "$LIVE_REVISION?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)"

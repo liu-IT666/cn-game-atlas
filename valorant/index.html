@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>无畏图鉴 · 国服资料</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span> 无畏图鉴</a>
+      <nav aria-label="游戏图鉴"><a href="../">英雄联盟</a><a href="./" aria-current="page">无畏契约</a></nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>无畏契约<span class="region">国服</span></h1>
+        <p>查特工技能、枪械和皮肤。</p>
+      </div>
+      <p id="snapshot" class="snapshot" hidden></p>
+    </div>
+
+    <div class="workspace">
+      <section class="directory" aria-labelledby="directory-heading">
+        <h2 class="sr-only" id="directory-heading">搜索档案</h2>
+        <form class="search" id="search" role="search">
+          <label class="sr-only" for="query">搜索特工、枪械或皮肤</label>
+          <input id="query" type="search" placeholder="搜索特工、枪械或皮肤" autocomplete="off" maxlength="100">
+          <button type="submit">搜索</button>
+        </form>
+        <div class="filters" id="filters" role="group" aria-label="筛选结果">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="agent" aria-pressed="false">特工</button>
+          <button type="button" data-filter="weapon" aria-pressed="false">枪械</button>
+          <button type="button" data-filter="skin" aria-pressed="false">皮肤</button>
+        </div>
+        <p id="status" class="result-status" role="status">正在读取资料…</p>
+        <div id="results" class="results"></div>
+      </section>
+      <section class="detail" id="detail" aria-label="资料详情" aria-busy="true">
+        <p class="detail-empty">正在加载档案…</p>
+      </section>
+    </div>
+
+    <footer class="source">
+      <a href="https://val.qq.com/game-data.html" target="_blank" rel="noopener noreferrer">腾讯国服资料</a>
+      <a href="https://valorant-api.com/" target="_blank" rel="noopener noreferrer">公开图片素材</a>
+    </footer>
+  </main>
+
+  <dialog id="preview" aria-labelledby="preview-title">
+    <div class="preview-bar">
+      <h2 id="preview-title"></h2>
+      <form method="dialog"><button class="close" type="submit" aria-label="关闭大图">×</button></form>
+    </div>
+    <div id="preview-image" class="preview-image"></div>
+  </dialog>
+</body>
+</html>
