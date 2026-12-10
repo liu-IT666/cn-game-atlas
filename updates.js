@@ -4,6 +4,11 @@
   const recent = document.getElementById("recent-sync");
   const history = document.getElementById("update-history");
   const status = document.getElementById("history-status");
+  const valorant = document.body.dataset.catalogue === "valorant";
+  const categories = valorant
+    ? [["agents", "新增特工", "agent"], ["weapons", "新增枪械", "weapon"], ["skins", "新增皮肤", "skin"]]
+    : [["heroes", "新增英雄", "hero"], ["skins", "新增皮肤", "skin"]];
+  const emptyRecord = valorant ? "本次同步没有新增特工、枪械或皮肤。" : "本次同步没有新增英雄或皮肤。";
   const formatter = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
@@ -22,18 +27,23 @@
     element.title = "北京时间";
   }
 
-  function renderItems(label, items) {
+  function renderItems(label, type, items) {
     const section = node("section");
     const list = node("ul", "update-items");
     section.append(node("h3", null, `${label} · ${items.length}`), list);
     for (const item of items) {
       const row = node("li");
       const url = new URL("./", location.href);
-      url.searchParams.set("q", item.heroId);
-      if (item.skinId) url.searchParams.set("skin", item.skinId);
+      if (valorant) {
+        url.searchParams.set("type", type);
+        url.searchParams.set("id", item.id);
+      } else {
+        url.searchParams.set("q", item.heroId);
+        if (item.skinId) url.searchParams.set("skin", item.skinId);
+      }
       const link = node("a", null, item.name);
       link.href = url.href;
-      const subtitle = item.heroName || item.title;
+      const subtitle = item.heroName || item.weaponName || item.title;
       if (subtitle) link.append(node("small", null, subtitle));
       row.append(link);
       list.append(row);
@@ -56,16 +66,17 @@
       date.append(link);
     }
     const groups = node("div", "update-groups");
-    if (entry.heroes.length) groups.append(renderItems("新增英雄", entry.heroes));
-    if (entry.skins.length) groups.append(renderItems("新增皮肤", entry.skins));
-    if (!groups.childElementCount) groups.append(node("p", null, "本次同步没有新增英雄或皮肤。"));
+    for (const [key, label, type] of categories) {
+      if (entry[key].length) groups.append(renderItems(label, type, entry[key]));
+    }
+    if (!groups.childElementCount) groups.append(node("p", null, emptyRecord));
     row.append(date, groups);
     return row;
   }
 
   async function load() {
     try {
-      const response = await fetch("./data/sync.json");
+      const response = await fetch(valorant ? "./sync.json" : "./data/sync.json", { cache: "no-cache" });
       if (!response.ok) throw new Error("No synchronization history");
       const { entries } = await response.json();
       if (history) {

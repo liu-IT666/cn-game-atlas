@@ -3,14 +3,18 @@
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
+from http.client import HTTPException
 import json
+import os
 from pathlib import Path
+from time import sleep
 from uuid import UUID
-import re
 from urllib.parse import urlencode, urlsplit
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+
+from sync_data import CHINA_TIME, encode, read_json, record_sync
 
 ROOT = Path(__file__).resolve().parents[1]
 TENCENT = "https://api.val.qq.com/go/agame/graphql/graphiQL"
@@ -29,8 +33,28 @@ def fetch(url):
         "Accept": "application/json", "Referer": "https://val.qq.com/game-data.html",
         "User-Agent": "Mozilla/5.0",
     })
-    with urlopen(request, timeout=30) as response:
-        return json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=18) as response:
+                data = json.load(response)
+            if "errors" in data or not data.get("data"):
+                raise ValueError("Source returned incomplete data")
+            return data
+        except (URLError, TimeoutError, HTTPException, ValueError) as error:
+            if attempt == 2:
+                raise RuntimeError(f"Could not read {urlsplit(url).hostname}: {error}") from error
+            sleep(2**attempt)
+
+
+def read_source(source):
+    name, url = source
+    try:
+        return name, fetch(url)
+    except RuntimeError as error:
+        if not name.endswith("-art"):
+            raise
+        print(f"Artwork index temporarily unavailable: {error}")
+        return name, {"data": []}
 
 
 def normalize(text):
@@ -55,7 +79,7 @@ def verify_mirror(skin):
         with urlopen(request, timeout=6) as response:
             if response.headers.get("Content-Type", "").startswith("image/"):
                 return
-    except (URLError, TimeoutError):
+    except (URLError, TimeoutError, HTTPException):
         pass
     del skin["cdn"]
 
@@ -128,9 +152,44 @@ def weapon_entry(row, artwork):
     }
 
 
+def validate_catalogue(previous, catalogue):
+    for key in ("agents", "weapons"):
+        old = {entry["id"]: entry for entry in previous.get(key, [])}
+        new = {entry["id"]: entry for entry in catalogue[key]}
+        if not new or len(new) != len(catalogue[key]) or old.keys() - new.keys():
+            raise ValueError(f"Missing or repeated {key} in the Tencent catalogue")
+        for entry_id, entry in new.items():
+            if not entry["name"] or (key == "agents" and not entry["skills"]):
+                raise ValueError(f"Incomplete {key} entry {entry_id}")
+            if key == "weapons" and old.get(entry_id, {}).get("skins") and not entry["skins"]:
+                raise ValueError(f"Missing skins for existing weapon {entry_id}")
+    skins = [skin for weapon in catalogue["weapons"] for skin in weapon["skins"]]
+    if not skins or len({skin["id"] for skin in skins}) != len(skins):
+        raise ValueError("Missing or repeated skin IDs in the Tencent catalogue")
+
+
+def added_items(previous, catalogue):
+    additions = {}
+    for group in ("agents", "weapons"):
+        known = {entry["id"] for entry in previous.get(group, [])}
+        additions[group] = [
+            {"id": entry["id"], "name": entry["name"],
+             "title": entry["role"] if group == "agents" else entry["english"]}
+            for entry in catalogue[group] if entry["id"] not in known
+        ]
+    known_skins = {skin["id"] for weapon in previous.get("weapons", []) for skin in weapon["skins"]}
+    additions["skins"] = [
+        {"id": skin["id"], "name": skin["name"], "weaponName": weapon["name"]}
+        for weapon in catalogue["weapons"]
+        for skin in weapon["skins"] if skin["id"] not in known_skins
+    ]
+    return additions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, help="read captured API responses instead of fetching them")
+    parser.add_argument("--record-sync", action="store_true", help="append a successful website sync record")
     args = parser.parse_args()
     sources = {
         "agents-cn": f"{TENCENT}?{urlencode({'query': AGENTS_QUERY})}",
@@ -142,28 +201,46 @@ def main():
         responses = {name: json.loads((args.source_dir / f"{name}.json").read_bytes()) for name in sources}
     else:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            responses = dict(zip(sources, pool.map(fetch, sources.values())))
+            responses = dict(pool.map(read_source, sources.items()))
 
     agents_art = {normalize(agent["displayName"]): agent for agent in responses["agents-art"]["data"]}
     weapons_art = {normalize(weapon["displayName"]): weapon for weapon in responses["weapons-art"]["data"]}
     agents = [agent_entry(row, agents_art) for row in responses["agents-cn"]["data"]["agents"]]
     weapons = [weapon_entry(row, weapons_art) for row in responses["weapons-cn"]["data"]["guns"]]
     skins = [skin for weapon in weapons for skin in weapon["skins"]]
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        list(pool.map(verify_mirror, (skin for skin in skins if not skin["art"] and "cdn" in skin)))
-    if not (agents and weapons and skins):
-        raise ValueError("The Tencent catalogue is incomplete")
-    for group in (agents, weapons, skins):
-        if len({entry["id"] for entry in group}) != len(group):
-            raise ValueError("Duplicate entry IDs in generated catalogue")
-    catalogue = {
-        "date": datetime.now(timezone(timedelta(hours=8))).date().isoformat(),
-        "agents": agents, "weapons": weapons,
-    }
     file = ROOT / "valorant" / "data.json"
-    file.write_text(json.dumps(catalogue, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"{len(agents)} agents, {len(weapons)} weapons, {len(skins)} named skins, "
-          f"{sum(bool(skin['art'] or skin.get('cdn')) for skin in skins)} with image URLs.")
+    previous = read_json(file) if file.exists() else {}
+    old_skins = {skin["id"]: skin for weapon in previous.get("weapons", []) for skin in weapon["skins"]}
+    for skin in skins:
+        known = old_skins.get(skin["id"], {})
+        if not skin["art"] and known.get("art"):
+            skin["art"] = known["art"]
+        if known.get("cdn") and (not skin.get("cdn") or not skin["art"]):
+            skin["cdn"] = known["cdn"]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(verify_mirror, (skin for skin in skins if not skin["art"] and "cdn" in skin
+                                      and skin["cdn"] != old_skins.get(skin["id"], {}).get("cdn"))))
+    checked_at = datetime.now(CHINA_TIME)
+    catalogue = {"date": checked_at.date().isoformat(), "agents": agents, "weapons": weapons}
+    validate_catalogue(previous, catalogue)
+    additions = added_items(previous, catalogue)
+    if args.record_sync:
+        sync_path = file.with_name("sync.json")
+        history = read_json(sync_path)
+        updated = record_sync(history, additions, checked_at, os.getenv("GITHUB_RUN_ID"),
+                              os.getenv("GITHUB_RUN_ATTEMPT"))
+    if any(catalogue[group] != previous.get(group) for group in ("agents", "weapons")):
+        file.write_bytes(encode(catalogue) + b"\n")
+    if args.record_sync and updated != history:
+        sync_path.write_bytes(encode(updated) + b"\n")
+    report = (f"{len(agents)} agents, {len(weapons)} weapons, {len(skins)} named skins. "
+              f"New agents: {len(additions['agents'])}. New weapons: {len(additions['weapons'])}. "
+              f"New skins: {len(additions['skins'])}.")
+    print(report)
+    if summary := os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as stream:
+            stream.write(f"\n### Tencent Valorant catalogue\n\n{report}\n")
 
 
 if __name__ == "__main__":

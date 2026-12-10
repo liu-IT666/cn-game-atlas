@@ -10,10 +10,11 @@
   <link rel="preload" href="./data.json?v=20261211b" as="fetch" crossorigin="anonymous">
   <link rel="preconnect" href="https://game.gtimg.cn">
   <link rel="preconnect" href="https://val-cdn.buguoguo.cn">
-  <link rel="stylesheet" href="./styles.css?v=20261211b">
-  <script src="./app.js?v=20261211b" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261211c">
+  <script src="./app.js?v=20261211c" defer></script>
+  <script src="../updates.js?v=20261211" defer></script>
 </head>
-<body>
+<body data-catalogue="valorant">
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span> 无畏图鉴</a>
@@ -27,7 +28,10 @@
         <h1>无畏契约<span class="region">国服</span></h1>
         <p>查特工技能、枪械和皮肤。</p>
       </div>
-      <p id="snapshot" class="snapshot" hidden></p>
+      <div class="sync-tools">
+        <a class="latest-link" href="./latest.html">最新上线 <span aria-hidden="true">↗</span></a>
+        <p class="sync-time">最近成功同步（北京时间） <time id="recent-sync">读取中…</time></p>
+      </div>
     </div>
 
     <div class="workspace">

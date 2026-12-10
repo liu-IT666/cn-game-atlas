@@ -331,9 +331,6 @@ async function load() {
     const data = await response.json();
     catalogue = buildEntries(data);
     entries = new Map(catalogue.map((entry) => [entry.key, entry]));
-    const snapshot = byId("snapshot");
-    snapshot.textContent = `国服资料快照 ${data.date}`;
-    snapshot.hidden = false;
     fromLocation({ preserveSearch: true });
   } catch {
     byId("status").textContent = "暂时无法读取国服资料。";

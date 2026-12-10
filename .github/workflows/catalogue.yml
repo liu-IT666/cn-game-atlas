@@ -22,21 +22,36 @@ jobs:
       contents: write
     outputs:
       publish: ${{ steps.site.outputs.publish }}
+      sync_failed: ${{ steps.lol_sync.outcome == 'failure' || steps.valorant_sync.outcome == 'failure' }}
     steps:
       - uses: actions/checkout@v6
 
-      - name: Sync public Tencent data
+      - name: Sync League of Legends data
+        id: lol_sync
         if: github.event_name != 'push'
+        continue-on-error: true
         run: python3 scripts/sync_data.py
+
+      - name: Sync Valorant data
+        id: valorant_sync
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python3 scripts/build_valorant.py --record-sync
 
       - name: Commit catalogue and sync history changes
         if: github.event_name != 'push'
+        env:
+          LOL_SYNC: ${{ steps.lol_sync.outcome }}
+          VALORANT_SYNC: ${{ steps.valorant_sync.outcome }}
         run: |
-          git add -- data
+          if [[ "$LOL_SYNC" == "success" ]]; then git add -- data; fi
+          if [[ "$VALORANT_SYNC" == "success" ]]; then
+            git add -- valorant/data.json valorant/sync.json
+          fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "Record Tencent champion catalogue sync"
+              commit -m "Record Tencent catalogue sync"
             git push origin HEAD:main
           fi
 
@@ -47,7 +62,7 @@ jobs:
           LIVE_REVISION: https://liu-it666.github.io/lol-hero-atlas/revision.txt
         run: |
           mkdir -p "$ATLAS_SITE"
-          cp -R .nojekyll index.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css data valorant "$ATLAS_SITE"
+          git archive HEAD -- .nojekyll index.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css data valorant | tar -x -C "$ATLAS_SITE"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
           printf '%s\n' "$revision" > "$ATLAS_SITE/revision.txt"
           live="$(curl --fail --silent --max-time 10 "$LIVE_REVISION?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)"
@@ -79,3 +94,12 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  report_sync_failure:
+    needs: [prepare, publish]
+    if: always() && needs.prepare.outputs.sync_failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::A catalogue failed to sync. Check the source steps in the prepare job."
+          exit 1
