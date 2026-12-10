@@ -8,8 +8,12 @@
 python3 -m http.server 8000
 ```
 
-用浏览器打开 [本地预览](http://127.0.0.1:8000)。GitHub Pages 可直接从仓库的 `main` 分支根目录发布这些文件。
+用浏览器打开 [本地预览](http://127.0.0.1:8000)。
 
-## 数据来源
+## 数据同步与发布
 
-数据为 2026-12-10 的国服公开资料快照，英雄详情版本为 16.23。页面按需读取仓库中的静态 JSON，皮肤图和技能图标由原始腾讯图片地址提供。 [国服英雄总表](https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js)
+GitHub Actions 每天北京时间 09:17 检查国服官网的英雄总表和详情。也可以在工作流程页面点击 **Run workflow** 手动同步。同步成功后，数据有变化才提交到 `main`。已发布网站与当前文件有差异时，工作流程会发布到 GitHub Pages。 [同步工作流程](https://github.com/liu-IT666/lol-hero-atlas/actions/workflows/catalogue.yml)
+
+网页按需读取静态 JSON，皮肤图和技能图标使用国服图片地址。数据的同步日期和英雄详情版本显示在英雄页面。国服总表和英雄详情可能分批更新，新内容会在公开详情可读并通过校验后发布。单次拉取失败时，工作流程记录失败并保留已发布版本。 [国服英雄总表](https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js)
+
+公开仓库连续 60 天无活动时，GitHub 可能停用定时工作流程。可在 Actions 页面重新启用。 [GitHub 定时工作流程说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
