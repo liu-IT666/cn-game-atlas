@@ -20,6 +20,11 @@ ITEM_MODES = {
     "12": ("aram", "极地大乱斗"),
     "30": ("arena", "斗魂竞技场"),
 }
+ITEM_CLASSES = {
+    "attack": {"Damage", "AttackSpeed", "CriticalStrike", "ArmorPenetration", "LifeSteal", "OnHit"},
+    "magic": {"SpellDamage", "MagicPenetration", "SpellVamp"},
+    "defense": {"Health", "HealthRegen", "Armor", "SpellBlock", "MagicResist", "Tenacity"},
+}
 # Data Dragon lists maps, which can be shared by distinct modes. These item ID series
 # represent separately balanced versions even when their map flags overlap.
 ITEM_SERIES = {
@@ -153,6 +158,15 @@ def league_skills():
                         heroId=hero["heroId"])
 
 
+def item_classes(tags):
+    tags = set(tags)
+    if "Boots" in tags:
+        return ["boots"]
+    if "Consumable" in tags or "Trinket" in tags:
+        return []
+    return [kind for kind, stats in ITEM_CLASSES.items() if stats & tags]
+
+
 def league_items(base, items, maps):
     rift_first = sorted(items.items(), key=lambda row: not row[1]["maps"].get("11"))
     for identifier, item in rift_first:
@@ -180,6 +194,7 @@ def league_items(base, items, maps):
             context=" · ".join([f"#{identifier}", *map_names]),
             aliases=[identifier], description=plain(item.get("plaintext")),
             modes=[mode for mode, _ in modes],
+            classes=item_classes(item["tags"]),
         )
 
 

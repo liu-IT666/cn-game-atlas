@@ -40,8 +40,8 @@
   color: #f3dfb6;
 }
 .resource-filters button[aria-pressed="true"] { background: #343024; }
-.item-modes { margin-top: 12px; align-items: center; }
-.item-mode-label { color: #d1cec8; font-size: .86rem; margin-right: 4px; }
+.item-filters { margin-top: 12px; align-items: center; }
+.item-filter-label { color: #d1cec8; font-size: .86rem; margin-right: 4px; }
 
 .resource-toolbar {
   display: flex;

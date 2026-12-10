@@ -23,9 +23,15 @@
   const byId = (id) => document.getElementById(id);
   const query = byId("resource-query");
   const types = byId("resource-filters");
-  const modes = byId("item-modes");
-  const modeButtons = [...modes.querySelectorAll("button")];
-  const modeNames = new Map(modeButtons.map((button) => [button.dataset.mode, button.textContent]));
+  const itemFilters = [
+    { group: byId("item-modes"), parameter: "mode", field: "modes" },
+    { group: byId("item-classes"), parameter: "class", field: "classes" },
+  ].map((setting) => {
+    const buttons = [...setting.group.querySelectorAll("button")];
+    const value = params.get(setting.parameter);
+    const selected = buttons.find((button) => button.dataset.value === value) || buttons[0];
+    return { ...setting, buttons, selected };
+  });
   const detail = byId("resource-detail");
   const status = byId("resource-status");
   const list = byId("resource-list");
@@ -34,7 +40,6 @@
   const pageSize = 40;
   let limit = pageSize;
   let filter = Object.hasOwn(game.filters, params.get("type")) ? params.get("type") : "all";
-  let itemMode = modeNames.has(params.get("mode")) ? params.get("mode") : "all";
   let selectedId = params.get("id");
   let entries = [];
   let matches = [];
@@ -58,15 +63,16 @@
     return atlasExport.resourceFiles(game.name, rows, filter === "radar");
   }
 
-  function activeItemMode() {
-    return filter === "item" && itemMode !== "all" ? itemMode : null;
+  function activeItemFilters() {
+    return filter === "item" ? itemFilters.filter(({selected}) => selected.dataset.value !== "all") : [];
   }
 
   function updateLocation() {
     const args = new URLSearchParams({ game: gameKey });
     if (filter !== "all") args.set("type", filter);
-    const mode = activeItemMode();
-    if (mode) args.set("mode", mode);
+    for (const {parameter, selected} of activeItemFilters()) {
+      args.set(parameter, selected.dataset.value);
+    }
     if (query.value.trim()) args.set("q", query.value.trim());
     if (selectedId) args.set("id", selectedId);
     history.replaceState(null, "", `?${args}`);
@@ -165,9 +171,11 @@
 
   function render() {
     limit = pageSize;
-    const mode = activeItemMode();
+    const active = activeItemFilters();
     matches = atlasSearch.search(entries.filter((entry) => {
-      if (mode) return entry.type === "item" && entry.modes?.includes(mode);
+      if (filter === "item") {
+        return entry.type === "item" && active.every(({field, selected}) => entry[field]?.includes(selected.dataset.value));
+      }
       if (filter === "radar") return hasRadar(entry);
       return filter === "all" || entry.type === filter;
     }), query.value);
@@ -178,13 +186,16 @@
     appendResults();
     status.textContent = matches.length ? `共 ${matches.length.toLocaleString("zh-CN")} 条资源` : "没有匹配的资源。";
     const enabled = matches.length && (filter !== "all" || query.value.trim());
-    const title = [game.filters[filter], modeNames.get(mode), query.value.trim()].filter(Boolean).join(" - ");
+    const title = [game.filters[filter], ...active.map(({selected}) => selected.textContent), query.value.trim()]
+      .filter(Boolean).join(" - ");
     bulk.replaceChildren(...(enabled ? [atlasExport.control(
       `${game.name} - ${title} 素材`, () => exportFiles(matches), "导出筛选结果 ZIP"
     )] : []));
-    modes.hidden = filter !== "item";
-    for (const button of modeButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.mode === itemMode));
+    for (const {group, buttons, selected} of itemFilters) {
+      group.hidden = filter !== "item";
+      for (const button of buttons) {
+        button.setAttribute("aria-pressed", String(button === selected));
+      }
     }
     for (const button of types.children) {
       button.setAttribute("aria-pressed", String(button.dataset.type === filter));
@@ -228,12 +239,14 @@
     }
   }
 
-  for (const button of modeButtons) {
-    button.addEventListener("click", () => {
-      itemMode = button.dataset.mode;
-      render();
-      updateLocation();
-    });
+  for (const setting of itemFilters) {
+    for (const button of setting.buttons) {
+      button.addEventListener("click", () => {
+        setting.selected = button;
+        render();
+        updateLocation();
+      });
+    }
   }
   query.form.addEventListener("submit", (event) => {
     event.preventDefault();
