@@ -77,11 +77,26 @@ jobs:
         id: site
         env:
           ATLAS_SITE: ${{ runner.temp }}/atlas-site
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$ATLAS_SITE"
           git archive HEAD -- .nojekyll index.html portal.css portal.js search.js downloads.css downloads.js vendor \
             lol.html latest.html updates.js json.html json.css json.js lookup.js static-data.js styles.css \
             data valorant resources | tar -x -C "$ATLAS_SITE"
+          read -r cs2_release cs2_digest < .github/cs2-assets
+          cs2_archive="$RUNNER_TEMP/cs2-hud-assets.tar.gz"
+          cs2_download="$RUNNER_TEMP/cs2-download"
+          mkdir -p "$cs2_download"
+          gh release download "$cs2_release" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'cs2-hud*' --dir "$cs2_download"
+          if [[ -f "$cs2_download/cs2-hud-assets.tar.gz" ]]; then
+            mv "$cs2_download/cs2-hud-assets.tar.gz" "$cs2_archive"
+          else
+            LC_ALL=C cat "$cs2_download"/cs2-hud.part-* > "$cs2_archive"
+          fi
+          printf '%s  %s\n' "$cs2_digest" "$cs2_archive" | sha256sum --check
+          mkdir -p "$ATLAS_SITE/cs2-local"
+          tar -xzf "$cs2_archive" -C "$ATLAS_SITE/cs2-local"
           revision="$(cd "$ATLAS_SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
           printf '%s\n' "$revision" > "$ATLAS_SITE/revision.txt"
           LIVE_REVISION="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY##*/}/revision.txt"

@@ -1,0 +1,4 @@
+# Local CS2 import output. The Pages build restores the versioned Release archive.
+/cs2-local
+
+__pycache__/

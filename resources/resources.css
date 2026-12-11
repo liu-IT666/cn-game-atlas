@@ -201,3 +201,20 @@
   .resource-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); }
   .resource-description { margin-block: 8px; }
 }
+
+.local-file-preview {
+  min-width: 0;
+  padding: 12px 15px;
+  border: 1px solid #454744;
+  border-radius: 6px;
+  background: #151717;
+}
+.font-sample { margin: 12px 0; font-size: clamp(1rem, 4vw, 1.6rem); overflow-wrap: anywhere; }
+.local-file-preview pre {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .85rem;
+}

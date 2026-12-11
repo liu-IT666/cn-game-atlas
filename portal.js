@@ -13,11 +13,16 @@
   const results = document.getElementById("atlas-results");
   const more = document.getElementById("atlas-more");
   const pageSize = 24;
+  const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
   const catalogues = [
     { name: "英雄联盟", url: "./data/index.json", build: leagueEntries },
     { name: "无畏契约", url: "./valorant/data.json", build: valorantEntries },
     { name: "英雄联盟资源", url: "./resources/lol.json", build: (data) => resourceEntries(data, "lol", "英雄联盟") },
     { name: "无畏契约地图", url: "./resources/valorant.json", build: (data) => resourceEntries(data, "valorant", "无畏契约") },
+    {
+      name: "CS2 HUD", url: local ? "./cs2-local/catalog.json" : "./resources/cs2.json",
+      build: (data) => resourceEntries(data, "cs2", "CS2 HUD"),
+    },
   ];
   const catalogueRequests = new Map();
   let matches = [];
@@ -107,7 +112,7 @@
       status.textContent = "请输入名称或关键词。";
       return;
     }
-    status.textContent = "正在搜索两个图鉴…";
+    status.textContent = "正在搜索图鉴…";
     const fetched = await Promise.allSettled(catalogues.map(loadCatalogue));
     if (id !== searchId) return;
     const failed = catalogues.filter((_, index) => fetched[index].status === "rejected");

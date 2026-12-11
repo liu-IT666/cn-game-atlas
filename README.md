@@ -1,6 +1,6 @@
 # 国服游戏图鉴
 
-统一查询《英雄联盟》和《无畏契约》的国服资料。总览可跨游戏搜索英雄、特工、枪械和皮肤。 [打开图鉴](https://liu-it666.github.io/cn-game-atlas/)
+统一查询《英雄联盟》和《无畏契约》的国服资料。总览可跨游戏搜索英雄、特工、枪械、皮肤和 CS2 HUD 素材。 [打开图鉴](https://liu-it666.github.io/cn-game-atlas/)
 
 [英雄联盟图鉴](https://liu-it666.github.io/cn-game-atlas/lol.html)支持英雄中文名、称号、英文名、俗称、英雄 ID 和皮肤名称片段。输入「联盟不朽」可搜索对应皮肤，点结果可直接定位并预览皮肤图。英雄结果还包含技能说明和可折叠的 JSON 结构视图。
 
@@ -21,6 +21,14 @@
 在英雄、特工或枪械详情点击「导出 ZIP」，即可打包该条目的图片。英雄包包括头像、技能图标、皮肤原画、载入图和已有的炫彩图。特工包包括立绘和技能图标，枪械包包括枪械图和皮肤。打开「最新上线」，有新增内容的批次会提供「导出本批 ZIP」。
 
 浏览器从现有图源下载并生成 ZIP。部分图片不可用时，仍会打包成功的图片，并在包内列出失败条目。
+
+## CS2 HUD 与 GSI
+
+[CS2 HUD 素材库](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2)可按武器、HUD、地图雷达、字体等类别筛选，并按原文件名、地图中文名或 GSI 键搜索。可以预览并下载单个文件，也可以将当前筛选结果导出为 ZIP。每个 CS2 ZIP 附带 `gsi-map.json`，里面的路径可直接从解压目录读取。
+
+[完整 GSI 映射 JSON](https://liu-it666.github.io/cn-game-atlas/resources/cs2-gsi.json)中的 `weapons` 以武器对象的 `name` 为键，`maps` 以 `map.name` 为键，`teams` 以 `player.team` 或观战数据中的阵营值为键。例如 `weapons.weapon_ak47.icon[0]` 指向 AK-47 图标。完整映射可通过 `assets[路径].url` 读取线上原文件，URL 相对于资源库页面。观战数据里用相同的键查询 `allplayers` 中的武器与阵营。战队 Logo、段位和装饰图标保留素材原名，供项目自行绑定。 [Valve GSI 文档](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Game_State_Integration)
+
+维护 CS2 快照时，从仓库根目录运行 `python3 -B scripts/import_cs2.py "/path/to/CS2_HUD素材"`。将输出目录的 `catalog.json` 和 `gsi.json` 分别复制到 `resources/cs2.json` 和 `resources/cs2-gsi.json`。将输出目录内的 `assets` 与 `thumbs` 打成 `cs2-hud-assets.tar.gz` 并上传到新的 GitHub Release。网速较慢时，可用 `split -b 16m -a 2 cs2-hud-assets.tar.gz cs2-hud.part-` 分段上传，工作流程会按文件名拼接并校验完整归档。更新 `.github/cs2-assets` 中的发布标签和 SHA-256，提交后由 Pages 工作流程发布。CS2 快照来源是手动导入的素材包。
 
 ## 本地预览
 

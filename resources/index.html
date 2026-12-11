@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121415">
-  <meta name="description" content="查看和打包英雄联盟野怪、建筑、符文、技能和装备，以及无畏契约地图和雷达图。">
+  <meta name="description" content="查看和打包英雄联盟野怪、建筑、符文、技能和装备，以及无畏契约地图、雷达图和 CS2 HUD 素材。">
   <title>资源库 · 国服游戏图鉴</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../portal.css?v=20261211-resources">
   <link rel="stylesheet" href="../downloads.css">
-  <link rel="stylesheet" href="./resources.css?v=20261211-image-recovery">
+  <link rel="stylesheet" href="./resources.css?v=20261211-cs2-gsi">
   <script src="../search.js?v=20261211" defer></script>
-  <script src="../downloads.js?v=20261211-image-recovery" defer></script>
-  <script src="./resources.js?v=20261211-image-recovery" defer></script>
+  <script src="../downloads.js?v=20261211-cs2-gsi" defer></script>
+  <script src="./resources.js?v=20261211-cs2-gsi" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -29,12 +29,14 @@
       <nav class="release-filters" aria-label="选择游戏">
         <a href="./?game=lol" data-game="lol">英雄联盟</a>
         <a href="./?game=valorant" data-game="valorant">无畏契约</a>
+        <a href="./?game=cs2" data-game="cs2">CS2 HUD</a>
       </nav>
       <form id="resource-search" role="search">
         <label class="sr-only" for="resource-query">搜索资源</label>
         <input id="resource-query" type="search" maxlength="80" required autocomplete="off">
         <button type="submit">搜索</button>
       </form>
+      <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json" hidden>下载 GSI 映射 JSON</a>
       <div class="resource-filters" id="resource-filters" role="group" aria-label="按资源类型筛选"></div>
       <div class="resource-filters item-filters" id="item-modes" role="group" aria-label="按装备模式筛选" hidden>
         <span class="item-filter-label">装备模式</span>

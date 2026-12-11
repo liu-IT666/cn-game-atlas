@@ -5,7 +5,7 @@ const atlasExport = (() => {
   const libraryUrl = new URL("vendor/fflate-0.8.3.mjs", root).href;
   const extensions = {
     "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
-    "image/gif": "gif", "image/avif": "avif",
+    "image/gif": "gif", "image/avif": "avif", "image/svg+xml": "svg",
   };
   let exporting = false;
   let lastDownload;
@@ -173,15 +173,17 @@ const atlasExport = (() => {
     return [...items, ...resources];
   }
 
-  async function downloadImage(file) {
+  async function downloadAsset(file) {
     for (const url of file.urls) {
       try {
         return await readWithTimeout(url, async (response) => {
           const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
-          if (!Object.hasOwn(extensions, type)) throw new Error("Unsupported image");
+          if (file.original ? type === "text/html" : !Object.hasOwn(extensions, type)) {
+            throw new Error("Unexpected asset format");
+          }
           const bytes = new Uint8Array(await response.arrayBuffer());
-          if (!bytes.length) throw new Error("Empty image");
-          return { bytes, name: `${file.path}.${extensions[type]}` };
+          if (!bytes.length) throw new Error("Empty asset");
+          return { bytes, name: file.original ? file.path : `${file.path}.${extensions[type]}` };
         // Some image CDNs only send CORS headers when an Origin is present.
         }, { credentials: "omit", cache: "reload" });
       } catch {
@@ -191,10 +193,11 @@ const atlasExport = (() => {
     return null;
   }
 
-  async function createArchive(plan, showStatus) {
+  async function createArchive(plan, showStatus, { metadata, noun }) {
     const { Zip, ZipPassThrough } = await import(libraryUrl);
     const chunks = [];
     const failed = [];
+    const included = new Set();
     let completed = 0;
     const archive = new Zip((error, chunk) => {
       if (error) throw error;
@@ -207,14 +210,16 @@ const atlasExport = (() => {
       entry.push(bytes, true);
     }
 
-    showStatus(`正在下载图片 0/${plan.length}…`);
+    showStatus(`正在下载${noun} 0/${plan.length}…`);
     await inParallel(plan, async (file) => {
-      const loaded = await downloadImage(file);
-      if (loaded) add(loaded.name, loaded.bytes);
-      else failed.push(file.path);
+      const loaded = await downloadAsset(file);
+      if (loaded) {
+        add(loaded.name, loaded.bytes);
+        included.add(loaded.name);
+      } else failed.push(file.path);
       completed++;
       if (completed % 5 === 0 || completed === plan.length) {
-        showStatus(`正在下载图片 ${completed}/${plan.length}…`);
+        showStatus(`正在下载${noun} ${completed}/${plan.length}…`);
       }
     });
 
@@ -223,6 +228,10 @@ const atlasExport = (() => {
     if (failed.length) {
       const report = `以下素材未能从现有图源下载，可稍后重新导出。\r\n\r\n${failed.sort().join("\r\n")}\r\n`;
       add("未能下载.txt", new TextEncoder().encode(report));
+    }
+    if (metadata) {
+      const manifest = JSON.stringify(metadata(included), null, 2) + "\n";
+      add("gsi-map.json", new TextEncoder().encode(manifest));
     }
     archive.end();
     return { blob: new Blob(chunks, { type: "application/zip" }), count, failed: failed.length };
@@ -263,21 +272,23 @@ const atlasExport = (() => {
       exporting = button.disabled = true;
       showStatus("正在整理素材…");
       try {
-        const files = await getPlan();
+        const selection = await getPlan();
+        const {files, metadata, noun = "图片", unit = "张"} = Array.isArray(selection)
+          ? {files: selection} : selection;
         const plan = [...new Map(files.map((file) => [file.path, file])).values()];
         if (!plan.length) {
-          showStatus("本次没有可导出的图片。");
+          showStatus(`本次没有可导出的${noun}。`);
           return;
         }
-        const { blob, count, failed } = await createArchive(plan, showStatus);
+        const { blob, count, failed } = await createArchive(plan, showStatus, { metadata, noun });
         if (!count) {
-          showStatus("没有图片下载成功，请稍后重试。");
+          showStatus(`没有${noun}下载成功，请稍后重试。`);
           return;
         }
         saveArchive(blob, name, download);
         showStatus(failed
-          ? `ZIP 已生成，含 ${count} 张图片。${failed} 张未能下载，详见包内清单。`
-          : `ZIP 已生成，含 ${count} 张图片。`);
+          ? `ZIP 已生成，含 ${count} ${unit}${noun}。${failed} ${unit}未能下载，详见包内清单。`
+          : `ZIP 已生成，含 ${count} ${unit}${noun}。`);
       } catch {
         showStatus("暂时无法生成 ZIP，请稍后重试。");
       } finally {

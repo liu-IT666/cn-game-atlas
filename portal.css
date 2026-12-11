@@ -92,7 +92,7 @@ button { cursor: pointer; }
 
 .catalogues {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 48px;
 }
@@ -207,3 +207,5 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .cover img { transition: none; }
 }
+
+.catalogue.cs2 { border-color: #5a4835; background: #2a2319; }
