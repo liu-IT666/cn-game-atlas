@@ -77,9 +77,9 @@ const atlasExport = (() => {
     ];
   }
 
-  async function readWithTimeout(url, read, options) {
+  async function readWithTimeout(url, read, options, timeoutMs = 12_000) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, { ...options, signal: controller.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -174,18 +174,22 @@ const atlasExport = (() => {
   }
 
   async function downloadAsset(file) {
+    const {original} = file;
+    // CS2 originals have content-addressed URLs and include multi-megabyte map images.
+    const options = { credentials: "omit", cache: original ? "force-cache" : "reload" };
+    const timeoutMs = original ? 180_000 : undefined;
     for (const url of file.urls) {
       try {
         return await readWithTimeout(url, async (response) => {
           const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
-          if (file.original ? type === "text/html" : !Object.hasOwn(extensions, type)) {
+          if (original ? type === "text/html" : !Object.hasOwn(extensions, type)) {
             throw new Error("Unexpected asset format");
           }
           const bytes = new Uint8Array(await response.arrayBuffer());
           if (!bytes.length) throw new Error("Empty asset");
-          return { bytes, name: file.original ? file.path : `${file.path}.${extensions[type]}` };
+          return { bytes, name: original ? file.path : `${file.path}.${extensions[type]}` };
         // Some image CDNs only send CORS headers when an Origin is present.
-        }, { credentials: "omit", cache: "reload" });
+        }, options, timeoutMs);
       } catch {
         // The next source may contain a usable copy of the image.
       }
