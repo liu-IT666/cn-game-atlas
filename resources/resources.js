@@ -51,8 +51,8 @@
   const selectionCount = byId("item-selection-count");
   const selectionClear = byId("item-selection-clear");
   const pageSize = 40;
-  const imageTimeout = 10_000;
-  const cs2ImageTimeout = 60_000;
+  const previewTimeout = 35_000;
+  const originalImageTimeout = 60_000;
   const imageJobs = new WeakMap();
   const imageObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver((records) => {
     for (const {isIntersecting, target} of records) {
@@ -71,7 +71,7 @@
   let mappingRequest;
   const cs2Thumbnails = new Map();
   const cs2PackedImages = new Map();
-  const cs2PreviewPacks = new Map();
+  const previewPacks = new Map();
   const selectionExport = atlasExport.control(
     `${game.name} - 已选装备`, () => exportFiles(matches.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
   );
@@ -166,23 +166,32 @@
     return banner ? [...banner.urls, ...picture.urls] : picture.urls;
   }
 
-  function loadCs2PreviewPack(name) {
-    if (!cs2PreviewPacks.has(name)) {
+  function loadPreviewPack(url) {
+    if (!previewPacks.has(url)) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25_000);
-      const request = fetch(`./cs2-previews/${name}`, { signal: controller.signal })
+      const timeout = setTimeout(() => controller.abort(), previewTimeout);
+      const request = fetch(url, { signal: controller.signal })
         .then((response) => {
-          if (!response.ok) throw new Error("Missing CS2 previews");
+          if (!response.ok) throw new Error("Missing previews");
           return response.json();
         })
         .catch(() => {
-          cs2PreviewPacks.delete(name);
+          previewPacks.delete(url);
           return null;
         })
         .finally(() => clearTimeout(timeout));
-      cs2PreviewPacks.set(name, request);
+      previewPacks.set(url, request);
     }
-    return cs2PreviewPacks.get(name);
+    return previewPacks.get(url);
+  }
+
+  function previewPackFor(entry, picture) {
+    if (gameKey === "lol" && entry.type === "summoner") return "./previews/lol-summoner.json";
+    if (gameKey === "valorant" && entry.type === "map") {
+      const radar = picture ? picture.label === "雷达地图" : filter === "radar";
+      return radar ? "./previews/valorant-radar.json" : "./previews/valorant-map.json";
+    }
+    return undefined;
   }
 
   function stopImages(root) {
@@ -193,7 +202,7 @@
     }
   }
 
-  function imageFrame(urls, { eager = false, onLoad } = {}) {
+  function imageFrame(urls, { eager = false, previewPack, onLoad } = {}) {
     const frame = node("span", "resource-art");
     const message = node("small", null, "等待加载");
     frame.append(message);
@@ -233,18 +242,19 @@
         onLoad?.(url);
       };
       image.onerror = next;
-      const timeout = gameKey === "cs2" && !url.startsWith("data:") ? cs2ImageTimeout : imageTimeout;
+      const timeout = (eager || gameKey === "cs2") && !url.startsWith("data:") ? originalImageTimeout : previewTimeout;
       timer = setTimeout(next, timeout);
       image.src = url;
     }
 
     async function start() {
       const packed = !eager && cs2PackedImages.get(urls.at(-1));
-      if (packed) {
+      const preload = packed ? `./cs2-previews/${packed.name}` : previewPack;
+      if (preload) {
         message.textContent = "图片加载中…";
-        const previews = await loadCs2PreviewPack(packed.name);
+        const previews = await loadPreviewPack(preload);
         if (!imageJobs.has(frame)) return;
-        const base64 = previews?.[packed.id];
+        const base64 = packed ? previews?.[packed.id] : urls.map((url) => previews?.[url]).find(Boolean);
         if (typeof base64 === "string") urls = [`data:image/webp;base64,${base64}`, ...urls];
       }
       sources = new Set(urls).values();
@@ -329,7 +339,11 @@
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.append(imageFrame(picture.urls, {
-        eager: true, onLoad: (url) => { link.href = url; },
+        eager: true,
+        previewPack: previewPackFor(entry, picture),
+        onLoad: (url) => {
+          if (!url.startsWith("data:") && picture.label !== "地图原画") link.href = url;
+        },
       }), node("span", null, `${picture.label} ↗`));
       gallery.append(link);
     }
@@ -389,7 +403,9 @@
       const caption = entry.type === "item"
         ? entry.id.replace(/^item-/, "#")
         : entry.context || (filter === "radar" ? "雷达地图" : entry.category);
-      const art = entry.images.length ? imageFrame(thumbnailFor(entry)) : node("span", "resource-art", entry.context);
+      const art = entry.images.length
+        ? imageFrame(thumbnailFor(entry), { previewPack: previewPackFor(entry) })
+        : node("span", "resource-art", entry.context);
       button.append(art, node("strong", null, entry.name),
         node("small", null, caption));
       button.addEventListener("click", () => {

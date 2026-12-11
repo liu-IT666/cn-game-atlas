@@ -27,7 +27,7 @@ const atlasExport = (() => {
     const {splash, loading, centered, icon} = skin.images;
     const folder = [leagueFolder(hero), "皮肤", `${skin.skinId} ${skin.isDefault ? "默认外观" : skin.name}`];
     return [
-      asset([...folder, "原画"], [splash, centered, loading, icon]),
+      asset([...folder, "原画"], splash || centered ? [splash, centered] : [loading, icon]),
       ...(loading ? [asset([...folder, "载入图"], [loading])] : []),
       ...(skin.chromas || []).map((chroma) => asset(
         [...folder, "炫彩", `${chroma.skinId} ${chroma.name}`], [chroma.imageUrl, chroma.originalImageUrl]
@@ -45,12 +45,13 @@ const atlasExport = (() => {
     ];
   }
 
-  function valorantSkinArtwork(skin, width) {
-    if (!skin.cdn) return skin.art;
-    const [id, chroma] = skin.cdn;
-    const address = `https://val-cdn.buguoguo.cn/skins/${id}/chromas/${chroma}/fullrender.png`;
-    const transform = width ? `@base@tag=imgScale&q=85&F=WebP&w=${width}` : "";
-    return [address + transform, ...skin.art];
+  function valorantSkinArtwork(skin) {
+    const renders = skin.art.filter((url) => /\/fullrender\.png$/i.test(url));
+    if (skin.cdn) {
+      const [id, chroma] = skin.cdn;
+      renders.unshift(`https://val-cdn.buguoguo.cn/skins/${id}/chromas/${chroma}/fullrender.png`);
+    }
+    return renders.length ? renders : skin.art;
   }
 
   function valorantFolder(entry, kind) {
@@ -64,8 +65,9 @@ const atlasExport = (() => {
   function valorantEntry(entry, kind, allSkins = true) {
     const folder = valorantFolder(entry, kind);
     if (kind === "agent") {
+      const portraits = entry.art.filter((url) => !url.includes("/portrait/"));
       return [
-        asset([folder, "特工立绘"], entry.art),
+        asset([folder, "特工立绘"], portraits.length ? portraits : entry.art),
         ...entry.skills.map((skill, index) => asset(
           [folder, "技能", `${index + 1} ${skill.key || ""} ${skill.name}`], skill.icons
         )),
@@ -149,7 +151,8 @@ const atlasExport = (() => {
   function resourceFiles(game, entries, radarOnly = false) {
     return entries.flatMap((entry) => entry.images
       .filter((image) => !radarOnly || image.label === "雷达地图")
-      .map((image) => asset([game, entry.category, `${entry.name} ${entry.id}`, image.label], image.urls)));
+      .map((image) => asset([game, entry.category, `${entry.name} ${entry.id}`, image.label],
+        image.label === "地图原画" ? image.urls.slice(0, 1) : image.urls)));
   }
 
   async function resourceBatch(gameKey, items) {
@@ -177,7 +180,7 @@ const atlasExport = (() => {
     const {original} = file;
     // CS2 originals have content-addressed URLs and include multi-megabyte map images.
     const options = { credentials: "omit", cache: original ? "force-cache" : "reload" };
-    const timeoutMs = original ? 180_000 : undefined;
+    const timeoutMs = original ? 180_000 : 60_000;
     for (const url of file.urls) {
       try {
         return await readWithTimeout(url, async (response) => {

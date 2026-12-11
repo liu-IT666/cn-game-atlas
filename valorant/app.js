@@ -8,7 +8,7 @@ const preview = byId("preview");
 const types = { agent: "特工", weapon: "枪械", skin: "皮肤" };
 const pageSize = 40;
 const skinPageSize = 16;
-const imageTimeout = 7000;
+const imageTimeout = 30_000;
 const deferredImages = new WeakMap();
 const imageObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver((items) => {
   for (const item of items) {
@@ -93,7 +93,7 @@ function renderDirectory() {
 }
 
 function loadImage(urls, { alt, className, priority = "auto", signal }, ready, failed) {
-  const sources = urls.values();
+  const sources = new Set(urls.filter(Boolean)).values();
   let image, timeout;
   function cleanup(cancel) {
     clearTimeout(timeout);
@@ -170,11 +170,18 @@ function picture(urls, name, { lazy = false, empty = "暂无可用图片", signa
   return frame;
 }
 
+function skinPreview(skin, width) {
+  const originals = atlasExport.valorantSkinArtwork(skin);
+  const icons = skin.art.filter((url) => /\/displayicon\.png$/i.test(url)).reverse();
+  const scaled = skin.cdn && `${originals[0]}@base@tag=imgScale&q=85&F=WebP&w=${width}`;
+  return [scaled, ...icons, ...originals].filter(Boolean);
+}
+
 function openPreview(entry) {
   previewMedia?.abort();
   previewMedia = new AbortController();
   byId("preview-title").textContent = entry.name;
-  byId("preview-image").replaceChildren(picture(atlasExport.valorantSkinArtwork(entry), entry.name, { signal: previewMedia.signal }));
+  byId("preview-image").replaceChildren(picture([...atlasExport.valorantSkinArtwork(entry), ...entry.art], entry.name, { signal: previewMedia.signal }));
   preview.showModal();
 }
 
@@ -213,7 +220,8 @@ function dossier(entry) {
     ));
   }
   const art = element("div", "dossier-art");
-  const urls = entry.kind === "skin" ? atlasExport.valorantSkinArtwork(entry, 640) : entry.art;
+  const portraits = entry.kind === "agent" ? entry.art.filter((url) => url.includes("/portrait/")) : [];
+  const urls = entry.kind === "skin" ? skinPreview(entry, 640) : [...portraits, ...entry.art];
   art.append(picture(urls, entry.name, { empty: entry.kind === "skin" ? "素材库暂无可用皮肤图" : "暂无可用图片" }));
   section.append(copy, art);
   return section;
@@ -255,7 +263,7 @@ function renderSkinGallery(entry) {
     for (const skin of entry.skins.slice(start, start + skinPageSize)) {
       const card = element("button", "skin-card");
       card.type = "button";
-      card.append(picture(atlasExport.valorantSkinArtwork(skin, 320), "", { lazy: true }), element("span", null, skin.name));
+      card.append(picture(skinPreview(skin, 320), "", { lazy: true }), element("span", null, skin.name));
       card.addEventListener("click", () => selectEntry(entries.get(entryKey("skin", skin.id))));
       grid.append(card);
     }

@@ -10,6 +10,7 @@ const labels = {
   assassin: "刺客", fighter: "战士", mage: "法师",
   marksman: "射手", support: "辅助", tank: "坦克",
 };
+const leagueSkinThumbnails = "https://static-1258877543.cos.ap-shanghai.myqcloud.com/champions/skin/308x560";
 let activeSearch;
 
 function node(tag, className, text) {
@@ -40,7 +41,7 @@ function useImage(image, sources, onFailure) {
   loadNext();
 }
 
-function renderSkills(spells) {
+function renderSkills(spells, patch) {
   const choices = byId("skill-choices");
   function select(index) {
     const spell = spells[index];
@@ -60,7 +61,12 @@ function renderSkills(spells) {
     button.title = spell.name;
     const icon = node("img");
     icon.alt = "";
-    icon.src = spell.abilityIconPath;
+    const name = spell.abilityIconPath?.split("/").at(-1) || "";
+    const folder = spell.spellKey === "passive" ? "passive" : "spell";
+    const backup = /^\d+\.\d+$/.test(patch) && /^[A-Za-z0-9_-]+\.png$/i.test(name)
+      ? `https://ddragon.leagueoflegends.com/cdn/${patch}.1/img/${folder}/${name}`
+      : undefined;
+    useImage(icon, [spell.abilityIconPath, backup]);
     button.append(icon, node("span", "key", key));
     button.addEventListener("click", () => select(index));
     return button;
@@ -76,7 +82,7 @@ function openSkin(skin, name) {
   const body = byId("preview-body");
   byId("preview-title").textContent = name;
   body.replaceChildren(image);
-  useImage(image, [skin.images.splash, skin.images.loading], () => {
+  useImage(image, [skin.images.splash, skin.images.centered, skin.images.loading, skin.images.icon], () => {
     body.replaceChildren(node("p", null, "暂时无法加载这张皮肤图"));
   });
   preview.showModal();
@@ -100,7 +106,10 @@ function renderSkins(skins) {
     image.loading = index < 5 ? "eager" : "lazy";
     image.decoding = "async";
     picture.append(image);
-    useImage(image, [skin.images.loading, skin.images.splash], () => {
+    const thumbnail = /^\d+$/.test(skin.skinId)
+      ? `${leagueSkinThumbnails}/${skin.skinId}.webp?imageMogr2/thumbnail/160x/format/webp`
+      : undefined;
+    useImage(image, [thumbnail, skin.images.loading, skin.images.splash, skin.images.centered, skin.images.icon], () => {
       picture.replaceChildren(node("span", null, "图片暂不可用"));
     });
     button.append(picture, node("span", "skin-label", name));
@@ -123,7 +132,7 @@ function renderHero({ hero, spells, skins, source }) {
   byId("hero-export").replaceChildren(atlasExport.control(
     `英雄联盟 - ${hero.name} 素材`, () => atlasExport.leagueHero({hero, spells, skins})
   ));
-  renderSkills(spells);
+  renderSkills(spells, source.heroIndexVersion);
   renderSkins(skins);
   result.hidden = false;
 }
