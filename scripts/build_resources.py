@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
+from urllib.parse import quote
 import os
 import re
 
@@ -169,16 +170,23 @@ def item_classes(tags):
     return [kind for kind, stats in ITEM_CLASSES.items() if stats & tags]
 
 
-def load_item_ranks(version):
+def load_item_metadata(version):
     patch = version.rsplit(".", 1)[0]
     url = f"{COMMUNITY_DRAGON}/{patch}/game/items.cdtb.bin.json"
     # The property dump also contains spells and effects alongside the item records.
     dump = fetch_json(url, max_bytes=32_000_000)
-    return {
-        str(record["itemID"]): record.get("epicness", 0)
-        for record in dump.values()
-        if isinstance(record, dict) and record.get("__type") == "ItemData" and "itemID" in record
-    }
+    metadata = {}
+    for record in dump.values():
+        if not isinstance(record, dict) or record.get("__type") != "ItemData" or "itemID" not in record:
+            continue
+        client = record.get("mItemDataClient", {})
+        texture = client.get("inventoryIcon", "").lower()
+        icon = ""
+        if texture.startswith("assets/items/icons2d/") and texture.endswith((".dds", ".tex")):
+            filename = quote(texture.rsplit(".", 1)[0] + ".png")
+            icon = f"{COMMUNITY_DRAGON}/{patch}/game/{filename}"
+        metadata[str(record["itemID"])] = (record.get("epicness", 0), icon)
+    return metadata
 
 
 def item_tier(item, rank):
@@ -191,7 +199,7 @@ def item_tier(item, rank):
     return ITEM_TIERS.get(rank)
 
 
-def league_items(base, items, maps, ranks):
+def league_items(base, items, maps, metadata):
     rift_first = sorted(items.items(), key=lambda row: not row[1]["maps"].get("11"))
     for identifier, item in rift_first:
         name = item["name"].strip()
@@ -212,10 +220,11 @@ def league_items(base, items, maps, ranks):
             map_names = [special or series[1]]
         else:
             map_names = [maps.get(key, {}).get("MapName") or f"地图 {key}" for key in active_maps]
-        tier = item_tier(item, ranks.get(identifier))
+        rank, backup = metadata.get(identifier, (None, ""))
+        tier = item_tier(item, rank)
         yield entry(
             f"item-{identifier}", "item", "装备", name,
-            [image("装备图标", f"{base}/img/item/{icon}")],
+            [image("装备图标", f"{base}/img/item/{icon}", backup)],
             context=" · ".join([f"#{identifier}", *map_names]),
             aliases=[identifier], description=plain(item.get("plaintext")),
             modes=[mode for mode, _ in modes],
@@ -235,14 +244,14 @@ def league():
         shards = pool.submit(fetch_json, f"{COMMUNITY_PERKS}/zh_cn/v1/perks.json")
         items = pool.submit(fetch_json, f"{base}/data/zh_CN/item.json")
         maps = pool.submit(fetch_json, f"{base}/data/zh_CN/map.json")
-        ranks = pool.submit(load_item_ranks, version)
+        item_metadata = pool.submit(load_item_metadata, version)
         rune_styles = runes.result()
         summoner_spells = spells.result()["data"]
         perks = shards.result()
         item_data = items.result()["data"]
         map_data = maps.result()["data"]
-        item_ranks = ranks.result()
-    if len(item_data.keys() & item_ranks.keys()) < len(item_data) * 0.9:
+        metadata = item_metadata.result()
+    if len(item_data.keys() & metadata.keys()) < len(item_data) * 0.9:
         raise ValueError("The item tiers do not match the Data Dragon patch")
     result = list(rift_entries())
     if len(rune_styles) != 5:
@@ -278,7 +287,7 @@ def league():
                             context="召唤师峡谷" if "CLASSIC" in spell["modes"] else "极地大乱斗",
                             aliases=[spell["id"].removeprefix("Summoner")], description=plain(spell["description"])))
     result.extend(league_skills())
-    result.extend(league_items(base, item_data, map_data, item_ranks))
+    result.extend(league_items(base, item_data, map_data, metadata))
     return {"version": version, "entries": result}
 
 

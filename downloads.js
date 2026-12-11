@@ -37,8 +37,9 @@ const atlasExport = (() => {
 
   function leagueHero({hero, spells, skins}, allSkins = true) {
     const folder = leagueFolder(hero);
+    const classic = skins.find((skin) => skin.isDefault);
     return [
-      asset([folder, "英雄头像"], [hero.palmHeroHeadImg]),
+      asset([folder, "英雄头像"], [hero.palmHeroHeadImg, classic?.images.icon]),
       ...spells.map((spell) => asset([folder, "技能", `${spell.spellKey} ${spell.name}`], [spell.abilityIconPath])),
       ...skins.filter((skin) => allSkins || skin.isDefault).flatMap((skin) => leagueSkin(hero, skin)),
     ];

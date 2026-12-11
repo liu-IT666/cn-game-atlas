@@ -42,6 +42,15 @@
   const selectionCount = byId("item-selection-count");
   const selectionClear = byId("item-selection-clear");
   const pageSize = 40;
+  const imageTimeout = 10000;
+  const imageJobs = new WeakMap();
+  const imageObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver((records) => {
+    for (const {isIntersecting, target} of records) {
+      if (!isIntersecting) continue;
+      imageObserver.unobserve(target);
+      imageJobs.get(target)?.start();
+    }
+  }, { rootMargin: "240px" }) : null;
   let limit = pageSize;
   let filter = Object.hasOwn(game.filters, params.get("type")) ? params.get("type") : "all";
   let selectedId = params.get("id");
@@ -87,28 +96,74 @@
     history.replaceState(null, "", `?${args}`);
   }
 
-  function imageFrame(picture, alt, eager = false) {
+  function thumbnailFor(entry) {
+    const [picture] = picturesFor(entry);
+    const banner = entry.type === "map" && filter !== "radar"
+      ? entry.images.find(({label}) => label === "地图横幅")
+      : null;
+    return banner ? [...banner.urls, ...picture.urls] : picture.urls;
+  }
+
+  function stopImages(root) {
+    for (const frame of root.querySelectorAll(".resource-art")) {
+      imageObserver?.unobserve(frame);
+      imageJobs.get(frame)?.cancel();
+      imageJobs.delete(frame);
+    }
+  }
+
+  function imageFrame(urls, { eager = false, onLoad } = {}) {
     const frame = node("span", "resource-art");
-    const image = node("img");
-    image.alt = alt;
-    image.loading = eager ? "eager" : "lazy";
-    image.decoding = "async";
-    const sources = picture.urls.values();
+    const message = node("small", null, "等待加载");
+    frame.append(message);
+    const sources = new Set(urls).values();
+    let activeImage;
+    let timer;
+
+    function cancel() {
+      clearTimeout(timer);
+      if (activeImage) {
+        activeImage.onload = activeImage.onerror = null;
+        activeImage.removeAttribute("src");
+        activeImage = undefined;
+      }
+    }
+
     function next() {
-      const url = sources.next();
-      if (url.done) {
-        frame.replaceChildren(node("small", null, "图片暂不可用"));
+      cancel();
+      const {done, value: url} = sources.next();
+      if (done) {
+        message.textContent = "图片暂不可用";
+        imageJobs.delete(frame);
         return;
       }
-      image.src = url.value;
+      message.textContent = "图片加载中…";
+      const image = node("img");
+      activeImage = image;
+      image.alt = "";
+      image.decoding = "async";
+      image.fetchPriority = eager ? "auto" : "low";
+      image.onload = () => {
+        clearTimeout(timer);
+        image.onerror = null;
+        activeImage = undefined;
+        imageJobs.delete(frame);
+        frame.replaceChildren(image);
+        onLoad?.(url);
+      };
+      image.onerror = next;
+      timer = setTimeout(next, imageTimeout);
+      image.src = url;
     }
-    image.addEventListener("error", next);
-    frame.append(image);
-    next();
+
+    imageJobs.set(frame, {start: next, cancel});
+    if (eager || !imageObserver) next();
+    else imageObserver.observe(frame);
     return frame;
   }
 
   function renderDetail(entry, focus = false) {
+    stopImages(detail);
     if (!entry) {
       detail.hidden = true;
       detail.replaceChildren();
@@ -135,7 +190,9 @@
       link.href = picture.urls[0];
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.append(imageFrame(picture, "", true), node("span", null, `${picture.label} ↗`));
+      link.append(imageFrame(picture.urls, {
+        eager: true, onLoad: (url) => { link.href = url; },
+      }), node("span", null, `${picture.label} ↗`));
       gallery.append(link);
     }
     detail.replaceChildren(copy, gallery);
@@ -187,7 +244,7 @@
       const caption = entry.type === "item"
         ? entry.id.replace(/^item-/, "#")
         : entry.context || (filter === "radar" ? "雷达地图" : entry.category);
-      button.append(imageFrame(picturesFor(entry)[0], ""), node("strong", null, entry.name),
+      button.append(imageFrame(thumbnailFor(entry)), node("strong", null, entry.name),
         node("small", null, caption));
       button.addEventListener("click", () => {
         list.querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -222,6 +279,7 @@
     const selected = matches.find((entry) => entry.id === selectedId);
     selectedId = selected?.id;
     renderDetail(selected);
+    stopImages(list);
     list.replaceChildren();
     appendResults();
     renderItemSelection();
