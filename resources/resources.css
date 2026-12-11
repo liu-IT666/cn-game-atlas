@@ -218,3 +218,91 @@
   overflow-wrap: anywhere;
   font-size: .85rem;
 }
+
+.gsi-preview {
+  margin: 0 0 18px;
+  border: 1px solid #595346;
+  border-radius: 8px;
+  background: #1b1e1e;
+  scroll-margin-top: 16px;
+}
+.gsi-preview summary {
+  padding: 13px clamp(14px, 3vw, 23px);
+  color: #f3dfb6;
+  cursor: pointer;
+  font-weight: 700;
+}
+.gsi-preview[open] > summary { border-bottom: 1px solid #454744; }
+.gsi-workspace { padding: 16px clamp(14px, 3vw, 23px); }
+#gsi-form label { font-weight: 700; }
+#gsi-help { margin: 5px 0 9px; font-size: .88rem; color: #d1cec8; }
+#gsi-input {
+  display: block;
+  width: 100%;
+  min-height: 125px;
+  resize: vertical;
+  border: 1px solid #535552;
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: #111313;
+  color: inherit;
+  font: .9rem/1.5 ui-monospace, Menlo, Consolas, monospace;
+}
+#gsi-input[aria-invalid="true"] { border-color: #efa994; }
+.gsi-actions, .gsi-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.gsi-actions { margin-top: 11px; }
+.gsi-actions button {
+  padding: 7px 12px;
+  border: 1px solid #595346;
+  border-radius: 5px;
+  background: #262927;
+  color: #f4efe7;
+}
+.gsi-actions button[type="submit"] {
+  border-color: #f3dfb6;
+  background: #f3dfb6;
+  color: #282215;
+  font-weight: 700;
+}
+.gsi-actions a { font-size: .88rem; }
+.gsi-toolbar { justify-content: space-between; }
+#gsi-status { margin: 14px 0; color: #f3dfb6; }
+#gsi-status:empty { margin: 0; }
+.gsi-toolbar .asset-export { margin: 0; }
+.gsi-group {
+  padding: 12px 0;
+  border-top: 1px solid #454744;
+}
+.gsi-group h3, .gsi-match h4 { margin: 0; }
+.gsi-group > .resource-meta { margin: 6px 0 0; }
+.gsi-match { margin-top: 10px; }
+.gsi-match h4, .gsi-field { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.gsi-field, .gsi-missing { margin: 4px 0 7px; color: #d1cec8; font-size: .83rem; }
+.gsi-missing { color: #efa994; }
+.gsi-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr));
+  list-style: none;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.gsi-file {
+  display: grid;
+  gap: 3px;
+  height: 100%;
+  padding: 7px;
+  border: 1px solid #454744;
+  border-radius: 5px;
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+}
+.gsi-file:hover { border-color: #f3dfb6; }
+.gsi-file .resource-art { height: 64px; margin-bottom: 2px; }
+.gsi-file .resource-art img { width: calc(100% - 8px); max-height: 56px; }
+.gsi-file small { color: #d1cec8; }

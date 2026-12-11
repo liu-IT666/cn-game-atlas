@@ -26,6 +26,8 @@
 
 [CS2 HUD 素材库](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2)可按武器、HUD、地图雷达、字体等类别筛选，并按原文件名、地图中文名或 GSI 键搜索。可以预览并下载单个文件，也可以将当前筛选结果导出为 ZIP。每个 CS2 ZIP 附带 `gsi-map.json`，里面的路径可直接从解压目录读取。
 
+打开 [GSI 映射预览](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2#gsi-preview)，粘贴一段推送并选择「匹配素材」。页面显示匹配到的武器、地图和阵营，也列出未收录的值。导出的 ZIP 包含匹配文件及对应映射，原始推送只在浏览器内解析。
+
 [完整 GSI 映射 JSON](https://liu-it666.github.io/cn-game-atlas/resources/cs2-gsi.json)中的 `weapons` 以武器对象的 `name` 为键，`maps` 以 `map.name` 为键，`teams` 以 `player.team` 或观战数据中的阵营值为键。例如 `weapons.weapon_ak47.icon[0]` 指向 AK-47 图标。完整映射可通过 `assets[路径].url` 读取线上原文件，URL 相对于资源库页面。观战数据里用相同的键查询 `allplayers` 中的武器与阵营。战队 Logo、段位和装饰图标保留素材原名，供项目自行绑定。 [Valve GSI 文档](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Game_State_Integration)
 
 维护 CS2 快照时，从仓库根目录运行 `python3 -B scripts/import_cs2.py "/path/to/CS2_HUD素材"`。将输出目录的 `catalog.json` 和 `gsi.json` 分别复制到 `resources/cs2.json` 和 `resources/cs2-gsi.json`。将输出目录内的 `assets` 与 `thumbs` 打成 `cs2-hud-assets.tar.gz` 并上传到新的 GitHub Release。网速较慢时，可用 `split -b 16m -a 2 cs2-hud-assets.tar.gz cs2-hud.part-` 分段上传，工作流程会按文件名拼接并校验完整归档。更新 `.github/cs2-assets` 中的发布标签和 SHA-256，提交后由 Pages 工作流程发布。CS2 快照来源是手动导入的素材包。

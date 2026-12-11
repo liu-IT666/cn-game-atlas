@@ -67,6 +67,7 @@
   let checkedItemIds = new Set();
   let previewFont;
   let mappingRequest;
+  const cs2Thumbnails = new Map();
   const selectionExport = atlasExport.control(
     `${game.name} - 已选装备`, () => exportFiles(matches.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
   );
@@ -91,7 +92,7 @@
     return filter === "radar" ? entry.images.filter((image) => image.label === "雷达地图") : entry.images;
   }
 
-  function archiveMapping(mapping, included) {
+  function archiveMapping(mapping, included, groups) {
     const {assets, radarTransforms, ...manifest} = mapping;
     manifest.assets = Object.fromEntries(Object.entries(assets)
       .filter(([path]) => included.has(path))
@@ -99,6 +100,7 @@
     for (const group of Object.keys(manifest.fields)) {
       manifest[group] = {};
       for (const [key, roles] of Object.entries(mapping[group])) {
+        if (groups && !groups[group]?.has(key)) continue;
         const selected = Object.fromEntries(Object.entries(roles)
           .map(([role, paths]) => [role, paths.filter((path) => included.has(path))])
           .filter(([, paths]) => paths.length));
@@ -110,8 +112,7 @@
     return manifest;
   }
 
-  async function exportFiles(rows) {
-    if (gameKey !== "cs2") return atlasExport.resourceFiles(game.name, rows, filter === "radar");
+  function loadCs2Mapping() {
     mappingRequest ||= fetch(cs2Mapping, { cache: "no-cache" }).then((response) => {
       if (!response.ok) throw new Error("Missing GSI mapping");
       return response.json();
@@ -119,15 +120,22 @@
       mappingRequest = undefined;
       throw error;
     });
-    const mapping = await mappingRequest;
+    return mappingRequest;
+  }
+
+  function cs2Export(mapping, paths, groups) {
     return {
-      files: rows.map((entry) => ({
-        path: entry.archivePath, original: true, urls: [entry.sourceFile.url],
-      })),
-      metadata: (included) => archiveMapping(mapping, included),
+      files: [...paths].map((path) => ({ path, original: true, urls: [mapping.assets[path].url] })),
+      metadata: (included) => archiveMapping(mapping, included, groups),
       noun: "文件",
       unit: "个",
     };
+  }
+
+  async function exportFiles(rows) {
+    if (gameKey !== "cs2") return atlasExport.resourceFiles(game.name, rows, filter === "radar");
+    const mapping = await loadCs2Mapping();
+    return cs2Export(mapping, rows.map((entry) => entry.archivePath));
   }
 
   function activeItemFilters() {
@@ -407,7 +415,12 @@
     if (gameKey === "cs2") {
       const mappingLink = byId("cs2-gsi-download");
       mappingLink.href = cs2Mapping;
-      mappingLink.hidden = false;
+      atlasGsiPreview({
+        node, imageFrame, stopImages,
+        loadMapping: loadCs2Mapping,
+        exportFiles: cs2Export,
+        thumbnailFor: (path) => cs2Thumbnails.get(path),
+      });
     }
     document.querySelector(`[data-game="${gameKey}"]`).setAttribute("aria-current", "page");
     query.placeholder = game.placeholder;
@@ -427,6 +440,9 @@
       const data = await response.json();
       if (gameKey === "cs2") {
         game.filters = data.categories;
+        for (const entry of data.entries) {
+          if (entry.thumbnail) cs2Thumbnails.set(entry.archivePath, entry.thumbnail);
+        }
         const category = params.get("type");
         if (Object.hasOwn(game.filters, category)) filter = category;
         const home = node("span", null, `CS2 HUD 素材 · ${data.summary.files} 个原文件 · ${data.summary.uniqueFiles} 项去重资源`);
