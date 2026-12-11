@@ -51,7 +51,8 @@
   const selectionCount = byId("item-selection-count");
   const selectionClear = byId("item-selection-clear");
   const pageSize = 40;
-  const imageTimeout = 10000;
+  const imageTimeout = 10_000;
+  const cs2ImageTimeout = 60_000;
   const imageJobs = new WeakMap();
   const imageObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver((records) => {
     for (const {isIntersecting, target} of records) {
@@ -69,6 +70,8 @@
   let previewFont;
   let mappingRequest;
   const cs2Thumbnails = new Map();
+  const cs2PackedImages = new Map();
+  const cs2PreviewPacks = new Map();
   const selectionExport = atlasExport.control(
     `${game.name} - 已选装备`, () => exportFiles(matches.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
   );
@@ -163,6 +166,25 @@
     return banner ? [...banner.urls, ...picture.urls] : picture.urls;
   }
 
+  function loadCs2PreviewPack(name) {
+    if (!cs2PreviewPacks.has(name)) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25_000);
+      const request = fetch(`./cs2-previews/${name}`, { signal: controller.signal })
+        .then((response) => {
+          if (!response.ok) throw new Error("Missing CS2 previews");
+          return response.json();
+        })
+        .catch(() => {
+          cs2PreviewPacks.delete(name);
+          return null;
+        })
+        .finally(() => clearTimeout(timeout));
+      cs2PreviewPacks.set(name, request);
+    }
+    return cs2PreviewPacks.get(name);
+  }
+
   function stopImages(root) {
     for (const frame of root.querySelectorAll(".resource-art")) {
       imageObserver?.unobserve(frame);
@@ -175,7 +197,7 @@
     const frame = node("span", "resource-art");
     const message = node("small", null, "等待加载");
     frame.append(message);
-    const sources = new Set(urls).values();
+    let sources;
     let activeImage;
     let timer;
 
@@ -211,12 +233,26 @@
         onLoad?.(url);
       };
       image.onerror = next;
-      timer = setTimeout(next, imageTimeout);
+      const timeout = gameKey === "cs2" && !url.startsWith("data:") ? cs2ImageTimeout : imageTimeout;
+      timer = setTimeout(next, timeout);
       image.src = url;
     }
 
-    imageJobs.set(frame, {start: next, cancel});
-    if (eager || !imageObserver) next();
+    async function start() {
+      const packed = !eager && cs2PackedImages.get(urls.at(-1));
+      if (packed) {
+        message.textContent = "图片加载中…";
+        const previews = await loadCs2PreviewPack(packed.name);
+        if (!imageJobs.has(frame)) return;
+        const base64 = previews?.[packed.id];
+        if (typeof base64 === "string") urls = [`data:image/webp;base64,${base64}`, ...urls];
+      }
+      sources = new Set(urls).values();
+      next();
+    }
+
+    imageJobs.set(frame, {start, cancel});
+    if (eager || !imageObserver) start();
     else imageObserver.observe(frame);
     return frame;
   }
@@ -450,6 +486,9 @@
         game.filters = data.categories;
         for (const entry of data.entries) {
           if (entry.thumbnail) cs2Thumbnails.set(entry.archivePath, entry.thumbnail);
+          if (entry.previewPack) {
+            cs2PackedImages.set(entry.sourceFile.url, { name: entry.previewPack, id: entry.id });
+          }
         }
         const category = params.get("type");
         if (Object.hasOwn(game.filters, category)) filter = category;
