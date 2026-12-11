@@ -17,7 +17,7 @@
       sources: [["Valorant-API 简体中文数据", "https://valorant-api.com/"]],
     },
     cs2: {
-      name: "CS2 HUD", placeholder: "搜索文件名或 GSI 键，如 weapon_ak47、炼狱小镇",
+      name: "CS2 HUD", placeholder: "搜索素材或 GSI 键",
       filters: {}, sources: [],
     },
   };
@@ -31,6 +31,7 @@
   const byId = (id) => document.getElementById(id);
   const query = byId("resource-query");
   const types = byId("resource-filters");
+  const cs2Category = byId("cs2-category");
   const itemFilters = [
     { group: byId("item-modes"), parameter: "mode", field: "modes" },
     { group: byId("item-classes"), parameter: "class", field: "classes" },
@@ -409,6 +410,13 @@
     for (const button of types.children) {
       button.setAttribute("aria-pressed", String(button.dataset.type === filter));
     }
+    if (gameKey === "cs2") cs2Category.value = filter;
+  }
+
+  function selectFilter(value) {
+    filter = value;
+    render();
+    updateLocation();
   }
 
   async function load() {
@@ -458,12 +466,13 @@
         const button = node("button", null, label);
         button.type = "button";
         button.dataset.type = value;
-        button.addEventListener("click", () => {
-          filter = value;
-          render();
-          updateLocation();
-        });
+        button.addEventListener("click", () => selectFilter(value));
         types.append(button);
+        if (gameKey === "cs2") cs2Category.add(new Option(label, value));
+      }
+      if (gameKey === "cs2") {
+        cs2Category.addEventListener("change", () => selectFilter(cs2Category.value));
+        byId("cs2-category-picker").hidden = false;
       }
       if (data.version) footer.append(node("span", null, `Data Dragon ${data.version}`));
       render();

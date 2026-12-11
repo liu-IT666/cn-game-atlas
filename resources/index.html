@@ -9,11 +9,11 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../portal.css?v=20261211-resources">
   <link rel="stylesheet" href="../downloads.css">
-  <link rel="stylesheet" href="./resources.css?v=20261212-gsi-preview">
+  <link rel="stylesheet" href="./resources.css?v=20261212-gsi-selection">
   <script src="../search.js?v=20261211" defer></script>
   <script src="../downloads.js?v=20261212-cs2-originals" defer></script>
-  <script src="./cs2-preview.js?v=20261212" defer></script>
-  <script src="./resources.js?v=20261212-gsi-preview" defer></script>
+  <script src="./cs2-preview.js?v=20261212-gsi-selection" defer></script>
+  <script src="./resources.js?v=20261212-gsi-selection" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -37,6 +37,10 @@
         <input id="resource-query" type="search" maxlength="80" required autocomplete="off">
         <button type="submit">搜索</button>
       </form>
+      <div class="cs2-category-picker" id="cs2-category-picker" hidden>
+        <label for="cs2-category">分类</label>
+        <select id="cs2-category"></select>
+      </div>
       <div class="resource-filters" id="resource-filters" role="group" aria-label="按资源类型筛选"></div>
       <div class="resource-filters item-filters" id="item-modes" role="group" aria-label="按装备模式筛选" hidden>
         <span class="item-filter-label">装备模式</span>
@@ -65,21 +69,25 @@
       <summary>GSI 映射预览</summary>
       <div class="gsi-workspace">
         <form id="gsi-form">
-          <label for="gsi-input">粘贴 CS2 推送的 JSON</label>
-          <p id="gsi-help">数据只在当前浏览器中解析，ZIP 仅包含匹配素材和映射。</p>
+          <div class="gsi-editor-heading">
+            <label for="gsi-input">GSI JSON</label>
+            <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">下载完整映射</a>
+          </div>
           <textarea id="gsi-input" rows="6" required spellcheck="false" autocomplete="off"
                     autocapitalize="off" aria-describedby="gsi-help" placeholder='{"map":{"name":"de_nuke"}}'></textarea>
           <div class="gsi-actions">
             <button type="submit">匹配素材</button>
             <button type="button" id="gsi-example">载入示例</button>
-            <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">下载完整映射 JSON</a>
           </div>
+          <p id="gsi-help">JSON 仅在浏览器内处理。</p>
         </form>
-        <div class="gsi-toolbar">
-          <p id="gsi-status" role="status"></p>
-          <div id="gsi-export"></div>
+        <div class="gsi-results-pane">
+          <div class="gsi-toolbar">
+            <p id="gsi-status" role="status"></p>
+            <div id="gsi-export" class="gsi-export-controls"></div>
+          </div>
+          <div id="gsi-results"></div>
         </div>
-        <div id="gsi-results"></div>
       </div>
     </details>
     <section id="resource-detail" class="resource-detail" aria-labelledby="resource-name" hidden></section>

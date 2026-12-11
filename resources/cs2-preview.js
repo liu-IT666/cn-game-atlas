@@ -24,28 +24,24 @@ const atlasGsiPreview = (() => {
   }
 
   function payloadKeys(payload) {
-    const groups = { weapons: new Map(), maps: new Map(), teams: new Map() };
+    const groups = { weapons: new Set(), maps: new Set(), teams: new Set() };
 
-    function add(group, raw, field) {
+    function add(group, raw) {
       if (typeof raw !== "string" || !raw.trim()) return;
       const key = group === "teams" ? raw.trim().toUpperCase() : raw.trim().toLowerCase();
-      const sources = groups[group].get(key) || new Set();
-      sources.add(field);
-      groups[group].set(key, sources);
+      groups[group].add(key);
     }
 
-    function readPlayer(player, field) {
-      add("teams", player?.team, `${field}.team`);
-      for (const weapon of values(player?.weapons)) {
-        add("weapons", weapon?.name, `${field}.weapons.*.name`);
-      }
+    function readPlayer(player) {
+      add("teams", player?.team);
+      for (const weapon of values(player?.weapons)) add("weapons", weapon?.name);
     }
 
-    readPlayer(payload.player, "player");
-    for (const player of values(payload.allplayers)) readPlayer(player, "allplayers.*");
-    add("maps", payload.map?.name, "map.name");
-    if (isRecord(payload.map?.team_ct)) add("teams", "CT", "map.team_ct");
-    if (isRecord(payload.map?.team_t)) add("teams", "T", "map.team_t");
+    readPlayer(payload.player);
+    values(payload.allplayers).forEach(readPlayer);
+    add("maps", payload.map?.name);
+    if (isRecord(payload.map?.team_ct)) add("teams", "CT");
+    if (isRecord(payload.map?.team_t)) add("teams", "T");
     return groups;
   }
 
@@ -67,7 +63,9 @@ const atlasGsiPreview = (() => {
     let revision = 0;
 
     function openAnchor() {
-      if (location.hash === "#gsi-preview") panel.open = true;
+      if (location.hash !== "#gsi-preview") return;
+      panel.open = true;
+      panel.scrollIntoView({ block: "start" });
     }
 
     function reset() {
@@ -79,7 +77,7 @@ const atlasGsiPreview = (() => {
       status.textContent = "";
     }
 
-    function card({ role, path }, asset) {
+    function card({ role, path }, asset, registerCheckbox) {
       const name = asset.sourceNames[0].split("/").at(-1);
       const link = node("a", "gsi-file");
       link.href = asset.url;
@@ -91,48 +89,96 @@ const atlasGsiPreview = (() => {
       } else {
         link.append(node("span", "resource-art", path.split(".").at(-1).toUpperCase()));
       }
-      link.append(node("strong", null, roleLabels[role] || role), node("small", null, name));
-      const item = node("li");
-      item.append(link);
+      const roleLabel = roleLabels[role] || role;
+      link.append(node("strong", null, roleLabel), node("small", null, name));
+      const label = node("label", "item-checkbox");
+      label.title = "勾选导出";
+      const checkbox = node("input");
+      checkbox.type = "checkbox";
+      checkbox.setAttribute("aria-label", `勾选 ${roleLabel} ${name}`);
+      registerCheckbox(path, checkbox);
+      label.append(checkbox);
+      const item = node("li", "gsi-file-item");
+      item.append(link, label);
       return item;
     }
 
     function showMatches(mapping, groups) {
-      const selected = { weapons: new Set(), maps: new Set(), teams: new Set() };
-      const paths = new Set();
+      const matchedKeys = { weapons: new Set(), maps: new Set(), teams: new Set() };
+      const checkboxes = new Map();
+      const checkedPaths = new Set();
+      const selectedCount = node("p", "gsi-selection-count");
+      selectedCount.setAttribute("role", "status");
+      const clear = node("button", "gsi-selection-clear", "清空选择");
+      clear.type = "button";
+      const selectedExport = node("div", "gsi-selected-export");
+
+      function renderSelection() {
+        const paths = [...checkedPaths];
+        selectedCount.textContent = `已选 ${paths.length.toLocaleString("zh-CN")} 个文件`;
+        clear.hidden = !paths.length;
+        selectedExport.replaceChildren();
+        if (paths.length) selectedExport.append(atlasExport.control(
+          "CS2 GSI 已选素材", () => exportFiles(mapping, paths, matchedKeys), "导出已选 ZIP"
+        ));
+      }
+
+      function registerCheckbox(path, checkbox) {
+        const siblings = checkboxes.get(path) || [];
+        siblings.push(checkbox);
+        checkboxes.set(path, siblings);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) checkedPaths.add(path);
+          else checkedPaths.delete(path);
+          for (const box of siblings) box.checked = checkbox.checked;
+          renderSelection();
+        });
+      }
+
+      clear.addEventListener("click", () => {
+        checkboxes.get(checkedPaths.values().next().value)?.[0].focus();
+        for (const path of checkedPaths) {
+          for (const box of checkboxes.get(path)) box.checked = false;
+        }
+        checkedPaths.clear();
+        renderSelection();
+      });
       let matched = 0;
       let missed = 0;
       const fragment = document.createDocumentFragment();
       for (const [group, label] of Object.entries(labels)) {
-        const section = node("section", "gsi-group");
+        if (!groups[group].size) continue;
+        const section = node("section", `gsi-group gsi-group-${group}`);
         section.append(node("h3", null, label));
-        if (!groups[group].size) section.append(node("p", "resource-meta", "推送中未提供"));
-        for (const [key, fields] of groups[group]) {
+        for (const key of groups[group]) {
           const files = matchesFor(mapping, group, key);
           const row = node("div", "gsi-match");
-          row.append(node("h4", null, key), node("p", "gsi-field", [...fields].join(" · ")));
+          row.append(node("h4", null, key));
           if (files.length) {
             matched++;
-            selected[group].add(key);
+            matchedKeys[group].add(key);
             const list = node("ul", "gsi-files");
             for (const file of files) {
-              paths.add(file.path);
-              list.append(card(file, mapping.assets[file.path]));
+              list.append(card(file, mapping.assets[file.path], registerCheckbox));
             }
             row.append(list);
           } else {
             missed++;
-            row.append(node("p", "gsi-missing", "素材库未收录"));
+            row.classList.add("gsi-match-missing");
+            row.append(node("span", "gsi-missing", "未收录"));
           }
           section.append(row);
         }
         fragment.append(section);
       }
       results.append(fragment);
-      status.textContent = `已匹配 ${matched} 项，共 ${paths.size} 个文件${missed ? `，${missed} 项未收录` : ""}。`;
-      if (paths.size) toolbar.append(atlasExport.control(
-        "CS2 GSI 匹配素材", () => exportFiles(mapping, paths, selected), "导出匹配 ZIP"
-      ));
+      status.textContent = `匹配 ${matched} 项 · ${checkboxes.size} 个文件${missed ? ` · ${missed} 项未收录` : ""}`;
+      if (checkboxes.size) {
+        renderSelection();
+        toolbar.append(selectedCount, clear, selectedExport, atlasExport.control(
+          "CS2 GSI 匹配素材", () => exportFiles(mapping, checkboxes.keys(), matchedKeys), "导出全部匹配 ZIP"
+        ));
+      }
     }
 
     panel.hidden = false;

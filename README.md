@@ -26,7 +26,7 @@
 
 [CS2 HUD 素材库](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2)可按武器、HUD、地图雷达、字体等类别筛选，并按原文件名、地图中文名或 GSI 键搜索。可以预览并下载单个文件，也可以将当前筛选结果导出为 ZIP。每个 CS2 ZIP 附带 `gsi-map.json`，里面的路径可直接从解压目录读取。
 
-打开 [GSI 映射预览](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2#gsi-preview)，粘贴一段推送并选择「匹配素材」。页面显示匹配到的武器、地图和阵营，也列出未收录的值。导出的 ZIP 包含匹配文件及对应映射，原始推送只在浏览器内解析。
+打开 [GSI 映射预览](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2#gsi-preview)，粘贴一段推送并选择「匹配素材」。页面显示匹配到的武器、地图和阵营，也列出未收录的值。可勾选单个文件后点击「导出已选 ZIP」，也可导出全部匹配文件。包内的 `gsi-map.json` 只保留成功打包的文件及对应映射。原始推送只在浏览器内解析。
 
 [完整 GSI 映射 JSON](https://liu-it666.github.io/cn-game-atlas/resources/cs2-gsi.json)中的 `weapons` 以武器对象的 `name` 为键，`maps` 以 `map.name` 为键，`teams` 以 `player.team` 或观战数据中的阵营值为键。例如 `weapons.weapon_ak47.icon[0]` 指向 AK-47 图标。完整映射可通过 `assets[路径].url` 读取线上原文件，URL 相对于资源库页面。观战数据里用相同的键查询 `allplayers` 中的武器与阵营。战队 Logo、段位和装饰图标保留素材原名，供项目自行绑定。 [Valve GSI 文档](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Game_State_Integration)
 
