@@ -123,3 +123,14 @@ dialog::backdrop { background: #0b0e0ee6; }
   .dossier.agent .dossier-art { min-height: 205px; }
   .skills { grid-template-columns: minmax(0, 1fr); }
 }
+
+.search button:disabled { opacity: .6; cursor: default; }
+.filters button { min-height: 35px; }
+.sync-tools { grid-template-columns: auto auto; gap: 6px 16px; }
+.sync-time { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .intro { padding: 16px 0; }
+  .sync-tools { justify-items: start; }
+  .search input { font-size: 16px; }
+  .masthead-inner, .masthead nav { flex-wrap: wrap; }
+}

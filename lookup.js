@@ -162,7 +162,7 @@ function renderCandidates(matches, skinMatches) {
   const items = byId("candidate-list");
   items.replaceChildren(...[skins, heroes].filter(Boolean));
   candidates.hidden = false;
-  items.querySelector("button")?.focus();
+  if (document.activeElement !== query) items.querySelector("button")?.focus();
 }
 
 function focusResult(skinId) {
@@ -218,11 +218,14 @@ async function searchHero(value, { updateUrl = true, selected = false, skinId = 
   }
 }
 
-byId("search").addEventListener("submit", (event) => {
-  event.preventDefault();
+liveSearch(query, () => {
   const search = query.value.trim();
   if (search) searchHero(search);
-});
+  else {
+    history.replaceState(null, "", location.pathname);
+    searchHero("18", {updateUrl: false});
+  }
+}, () => activeSearch?.abort());
 preview.addEventListener("click", (event) => {
   if (event.target === preview) preview.close();
 });

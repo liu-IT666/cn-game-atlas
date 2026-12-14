@@ -7,7 +7,6 @@
     return;
   }
 
-  const form = document.getElementById("atlas-form");
   const query = document.getElementById("atlas-query");
   const status = document.getElementById("atlas-status");
   const results = document.getElementById("atlas-results");
@@ -101,22 +100,34 @@
     more.hidden = displayed >= matches.length;
   }
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  const scope = document.getElementById("atlas-scope");
+  let game = "";
+  async function search() {
     const value = query.value.trim();
     const id = ++searchId;
     results.replaceChildren();
     results.hidden = more.hidden = true;
     displayed = 0;
+    const url = new URL(location.href);
+    if (value) url.searchParams.set("search", value);
+    else url.searchParams.delete("search");
+    if (game) url.searchParams.set("game", game);
+    else url.searchParams.delete("game");
+    history.replaceState(null, "", url);
+    if (!value) {
+      status.textContent = "";
+      return;
+    }
     if (!/[\p{L}\p{N}]/u.test(value.normalize("NFKC"))) {
       status.textContent = "请输入名称或关键词。";
       return;
     }
     status.textContent = "正在搜索图鉴…";
-    const fetched = await Promise.allSettled(catalogues.map(loadCatalogue));
+    const sources = catalogues.filter(({name}) => name.startsWith(game));
+    const fetched = await Promise.allSettled(sources.map(loadCatalogue));
     if (id !== searchId) return;
-    const failed = catalogues.filter((_, index) => fetched[index].status === "rejected");
-    if (failed.length === catalogues.length) {
+    const failed = sources.filter((_, index) => fetched[index].status === "rejected");
+    if (failed.length === sources.length) {
       status.textContent = "暂时无法加载图鉴，请重试。";
       return;
     }
@@ -125,7 +136,23 @@
     const summary = matches.length ? `找到 ${matches.length.toLocaleString("zh-CN")} 条结果。` : "没有找到匹配结果。";
     status.textContent = failed.length ? `${summary}${failed[0].name}暂时无法加载，可重新搜索。` : summary;
     appendResults();
+  }
+
+  liveSearch(query, search, () => { searchId++; });
+  function choose(button) {
+    for (const option of scope.children) option.setAttribute("aria-pressed", String(option === button));
+    game = button === scope.firstElementChild ? "" : button.textContent;
+    search();
+  }
+  scope.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (button) {
+      choose(button);
+      if (!query.value) query.focus();
+    }
   });
+  query.value = originalParams.get("search") || "";
+  choose([...scope.children].find((item) => item.textContent === originalParams.get("game")) || scope.firstElementChild);
 
   more.addEventListener("click", () => {
     const first = displayed;

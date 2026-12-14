@@ -209,3 +209,23 @@ button { cursor: pointer; }
 }
 
 .catalogue.cs2 { border-color: #5a4835; background: #2a2319; }
+
+.masthead nav { flex-wrap: wrap; align-items: center; }
+.masthead a { white-space: nowrap; }
+.intro:has(#atlas-form) { margin: clamp(28px, 5vw, 60px) 0 26px; }
+#intro-title { font-size: clamp(2.1rem, 5vw, 3.8rem); letter-spacing: .015em; }
+#atlas-form { width: min(100%, 740px); }
+.scope { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.scope button {
+  background: transparent; color: #c3c5c1; border: 0; border-radius: 5px;
+  font-weight: 550; font-size: .88rem; padding: 8px 12px;
+}
+.scope button:hover, .scope [aria-pressed="true"] { background: #343024; color: #f3dfb6; }
+#atlas-status:empty { display: none; }
+.results a { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .masthead { flex-wrap: wrap; gap: 8px; padding-block: 12px; }
+  .masthead nav { font-size: .82rem; gap: 8px 12px; }
+  .scope button { padding: 9px 7px; font-size: .82rem; }
+  #atlas-form button { padding-inline: 15px; }
+}

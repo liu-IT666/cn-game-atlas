@@ -402,3 +402,37 @@
   }
   .gsi-group:is(.gsi-group-weapons, .gsi-group-teams) h3 { grid-column: 1 / -1; }
 }
+
+.resource-page .intro { margin: 24px 0 16px; }
+.resource-page .intro h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: .02em; margin-bottom: 14px; }
+#resource-search { margin: 16px 0; }
+.resource-filters button { font-size: .9rem; min-height: 36px; }
+.item-filters { margin-top: 7px; }
+#item-modes { border-top: 1px solid #373938; margin-top: 14px; padding-top: 14px; }
+.resource-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+#resource-reset, #item-visible {
+  color: #f3dfb6; border: 0; background: transparent; padding: 5px; min-height: 36px; font-size: .85rem;
+}
+#resource-reset:hover, #item-visible:hover { text-decoration: underline; }
+.resource-detail { position: relative; scroll-margin-top: 14px; padding-top: 44px; }
+.detail-close {
+  position: absolute; top: 4px; right: 4px; width: 40px; height: 40px;
+  background: transparent; border: 0; color: #f3dfb6; font-size: 24px;
+}
+.detail-close:hover { background: #343024; }
+.resource-card { scroll-margin-top: 110px; }
+.selectable-item:has(:checked) .resource-card { background: #302b20; border-color: #f3dfb6; }
+#item-selection-export button { background: #f3dfb6; color: #282215; }
+@media (max-width: 620px) {
+  .resource-page .intro { margin-top: 16px; }
+  .resource-page .release-filters a { padding: 8px 10px; font-size: .85rem; }
+  .resource-filters { gap: 5px; }
+  .resource-filters button { padding: 5px 7px; font-size: .82rem; }
+  #item-modes button { flex: 1 0 auto; padding-inline: 4px; }
+  .item-filter-label { position: absolute; clip-path: inset(50%); }
+  .item-selection { padding: 6px 9px; gap: 2px; }
+  .item-selection p { margin: 4px 0; }
+  .item-selection-actions { gap: 4px; }
+  .resource-actions { gap: 4px; }
+  .resource-toolbar { gap: 6px; font-size: .85rem; }
+}

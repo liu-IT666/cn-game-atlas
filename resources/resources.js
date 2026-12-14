@@ -3,7 +3,7 @@
 (() => {
   const games = {
     lol: {
-      name: "英雄联盟", placeholder: "搜索野怪、装备、符文或技能，如 大龙、无尽之刃",
+      name: "英雄联盟", placeholder: "搜索装备、符文、技能等",
       filters: { monster: "野怪", building: "建筑物", rune: "符文", item: "装备", skill: "英雄技能", summoner: "召唤师技能", rift: "峡谷图标" },
       sources: [
         ["腾讯国服英雄数据", "https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js"],
@@ -12,7 +12,7 @@
       ],
     },
     valorant: {
-      name: "无畏契约", placeholder: "搜索地图，如 亚海悬城、Ascent",
+      name: "无畏契约", placeholder: "搜索地图名或英文名",
       filters: { map: "地图", radar: "雷达地图" },
       sources: [["Valorant-API 简体中文数据", "https://valorant-api.com/"]],
     },
@@ -66,14 +66,14 @@
   let selectedId = params.get("id");
   let entries = [];
   let matches = [];
-  let checkedItemIds = new Set();
+  const checkedItemIds = new Set();
   let previewFont;
   let mappingRequest;
   const cs2Thumbnails = new Map();
   const cs2PackedImages = new Map();
   const previewPacks = new Map();
   const selectionExport = atlasExport.control(
-    `${game.name} - 已选装备`, () => exportFiles(matches.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
+    `${game.name} - 已选装备`, () => exportFiles(entries.filter(({id}) => checkedItemIds.has(id))), "导出已选 ZIP"
   );
   byId("item-selection-export").append(selectionExport);
 
@@ -365,13 +365,39 @@
       landmarks.append(node("summary", null, `地图点位 · ${entry.callouts.length}`), callouts);
       detail.append(landmarks);
     }
-    if (focus) title.focus();
+    const close = node("button", "detail-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "关闭详情，返回列表");
+    close.addEventListener("click", () => {
+      const origin = list.querySelector("[aria-current]");
+      origin?.removeAttribute("aria-current");
+      selectedId = null;
+      renderDetail();
+      updateLocation();
+      const target = origin || list.querySelector("button") || query;
+      target.focus({preventScroll: true});
+      target.scrollIntoView({block: "center"});
+    });
+    detail.append(close);
+    if (focus) {
+      title.focus({preventScroll: true});
+      detail.scrollIntoView({block: "start"});
+    }
   }
 
   function renderItemSelection() {
     selectionBar.hidden = filter !== "item";
     const count = checkedItemIds.size;
-    selectionCount.textContent = `已选 ${count.toLocaleString("zh-CN")} 件`;
+    const outside = count - matches.filter(({id}) => checkedItemIds.has(id)).length;
+    const selectedNames = entries.filter(({id}) => checkedItemIds.has(id)).map(({name,id}) => name + " #" + id.slice(5));
+    selectionCount.title = selectedNames.join("、");
+    selectionCount.textContent = `已选 ${count} 件` + (outside ? `（含筛选外 ${outside} 件）` : "");
+    const visible = matches.slice(0, limit);
+    const select = byId("item-visible");
+    select.hidden = !visible.length;
+    select.textContent = visible.every(({id}) => checkedItemIds.has(id))
+      ? "取消全选已显示" : `全选已显示 (${visible.length})`;
+    bulk.hidden = count > 0 && filter === "item";
     selectionClear.hidden = !count;
     selectionExport.hidden = !count;
   }
@@ -426,6 +452,7 @@
   }
 
   function render() {
+    bulk.inert = false;
     limit = pageSize;
     const active = activeItemFilters();
     matches = atlasSearch.search(entries.filter((entry) => {
@@ -435,9 +462,7 @@
       if (filter === "radar") return hasRadar(entry);
       return filter === "all" || entry.type === filter || entry.types?.includes(filter);
     }), query.value);
-    checkedItemIds = new Set(filter === "item"
-      ? matches.filter(({id}) => checkedItemIds.has(id)).map(({id}) => id)
-      : []);
+    byId("resource-reset").hidden = !query.value.trim() && !active.length;
     const selected = matches.find((entry) => entry.id === selectedId);
     selectedId = selected?.id;
     renderDetail(selected);
@@ -450,8 +475,9 @@
       && (filter !== "all" || query.value.trim());
     const title = [game.filters[filter], ...active.map(({selected}) => selected.textContent), query.value.trim()]
       .filter(Boolean).join(" - ");
+    const rows = matches;
     bulk.replaceChildren(...(enabled ? [atlasExport.control(
-      `${game.name} - ${title} 素材`, () => exportFiles(matches), "导出筛选结果 ZIP"
+      `${game.name} - ${title} 素材`, () => exportFiles(rows), `导出结果 ZIP · ${rows.length} 项`
     )] : []));
     for (const {group, buttons, selected} of itemFilters) {
       group.hidden = filter !== "item";
@@ -545,16 +571,32 @@
       });
     }
   }
-  query.form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  liveSearch(query, () => {
     if (!entries.length) return;
     render();
     updateLocation();
+  }, () => { bulk.inert = true; });
+  byId("resource-reset").addEventListener("click", () => {
+    query.value = "";
+    selectedId = null;
+    for (const setting of itemFilters) setting.selected = setting.buttons[0];
+    selectFilter(filter);
+    query.focus();
   });
-  query.addEventListener("input", () => {
-    if (query.value || !entries.length) return;
-    render();
-    updateLocation();
+  byId("item-visible").addEventListener("click", () => {
+    const visible = matches.slice(0, limit);
+    const select = visible.some(({id}) => !checkedItemIds.has(id));
+    for (const {id} of visible) {
+      if (select) checkedItemIds.add(id);
+      else checkedItemIds.delete(id);
+    }
+    for (const box of list.querySelectorAll(".item-checkbox input")) box.checked = select;
+    renderItemSelection();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.target.closest("input,textarea,select") && !detail.hidden) {
+      detail.querySelector(".detail-close").click();
+    }
   });
   selectionClear.addEventListener("click", () => {
     checkedItemIds.clear();
@@ -567,6 +609,7 @@
     const first = limit;
     limit += pageSize;
     appendResults(first);
+    renderItemSelection();
     list.children[first]?.firstElementChild.focus();
   });
   load();

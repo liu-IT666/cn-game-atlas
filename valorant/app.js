@@ -63,6 +63,7 @@ function matches() {
 
 function renderDirectory() {
   const found = matches();
+  byId("search").querySelector("button").disabled = !found.length;
   const buttons = found.slice(0, limit).map((entry) => {
     const button = element("button", "result");
     button.type = "button";
@@ -296,7 +297,11 @@ function selectEntry(entry, { writeHistory = true, focus = true } = {}) {
     else url.searchParams.delete("q");
     if (url.href !== location.href) history.pushState(null, "", url);
   }
-  if (focus) byId("entry-heading").focus();
+  if (focus) {
+    byId("entry-heading").focus({preventScroll: true});
+    if (matchMedia("(max-width: 760px)").matches || detail.getBoundingClientRect().top < 0)
+      detail.scrollIntoView({block: "start"});
+  }
 }
 
 function fromLocation({ preserveSearch = false } = {}) {
@@ -334,12 +339,13 @@ async function load() {
   }
 }
 
-query.addEventListener("input", () => {
-  if (!catalogue.length) return;
+query.addEventListener("input", (event) => {
+  if (event.isComposing || !catalogue.length) return;
   limit = pageSize;
   results.scrollTop = 0;
   renderDirectory();
 });
+query.addEventListener("compositionend", () => query.dispatchEvent(new Event("input")));
 byId("search").addEventListener("submit", (event) => {
   event.preventDefault();
   selectEntry(matches()[0]);

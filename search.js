@@ -89,3 +89,38 @@ const atlasSearch = (() => {
 
   return { index, search };
 })();
+
+// Keep IME composition intact and let keyboard users jump to search from long lists.
+function liveSearch(input, run, invalidate = () => {}) {
+  let timer;
+  function schedule(event) {
+    clearTimeout(timer);
+    invalidate();
+    if (event.isComposing) return;
+    if (!input.value.trim()) run();
+    else timer = setTimeout(run, 220);
+  }
+  input.addEventListener("input", schedule);
+  input.addEventListener("compositionend", schedule);
+  input.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearTimeout(timer);
+    run();
+  });
+}
+
+(() => {
+  const input = document.querySelector('input[type="search"]');
+  if (!input) return;
+  input.setAttribute("aria-keyshortcuts", "/");
+  input.title = "按 / 聚焦搜索";
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+        event.target.isContentEditable || event.target.closest("input,textarea,select,dialog") ||
+        document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    input.focus();
+    input.select();
+    input.scrollIntoView({block: "center"});
+  });
+})();

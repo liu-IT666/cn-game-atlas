@@ -7,9 +7,9 @@
   <meta name="description" content="在同一个图鉴里查询国服英雄联盟和无畏契约的资料，以及 CS2 HUD 素材。">
   <title>国服游戏图鉴 · 英雄联盟、无畏契约与 CS2 HUD</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./portal.css?v=20261211-cs2-gsi">
-  <script src="./search.js?v=20261211" defer></script>
-  <script src="./portal.js?v=20261211-cs2-gsi" defer></script>
+  <link rel="stylesheet" href="./portal.css?v=20261214-ui">
+  <script src="./search.js?v=20261214-ui" defer></script>
+  <script src="./portal.js?v=20261214-ui" defer></script>
   <script src="./updates.js?v=20261211-resources" defer></script>
 </head>
 <body>
@@ -26,12 +26,18 @@
   <main class="shell">
     <section class="intro" aria-labelledby="intro-title">
       <h1 id="intro-title">国服游戏图鉴</h1>
-      <p>查技能、枪械和皮肤，也能搜索装备、地图与 CS2 HUD 素材。</p>
+      <p>英雄、特工、皮肤与赛事 HUD 素材</p>
       <form id="atlas-form" role="search">
         <label class="sr-only" for="atlas-query">搜索游戏图鉴</label>
-        <input id="atlas-query" type="search" autocomplete="off" maxlength="80" required placeholder="输入名称，如 亚索、捷风、狂徒">
+        <input id="atlas-query" type="search" autocomplete="off" maxlength="80" required placeholder="搜索名称、别名或 ID">
         <button type="submit">搜索</button>
       </form>
+      <div class="scope" role="group" aria-label="搜索范围" id="atlas-scope">
+        <button type="button" aria-pressed="true">全部</button>
+        <button type="button" aria-pressed="false">英雄联盟</button>
+        <button type="button" aria-pressed="false">无畏契约</button>
+        <button type="button" aria-pressed="false">CS2 HUD</button>
+      </div>
       <p id="atlas-status" class="status" role="status"></p>
       <ul id="atlas-results" class="results" aria-label="查询结果" hidden></ul>
       <button id="atlas-more" class="more" type="button" hidden>显示更多</button>

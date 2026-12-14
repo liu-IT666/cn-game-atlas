@@ -7,13 +7,13 @@
   <meta name="description" content="查看和打包英雄联盟野怪、建筑、符文、技能和装备，以及无畏契约地图、雷达图和 CS2 HUD 素材。">
   <title>资源库 · 国服游戏图鉴</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="../portal.css?v=20261211-resources">
+  <link rel="stylesheet" href="../portal.css?v=20261214-ui">
   <link rel="stylesheet" href="../downloads.css">
-  <link rel="stylesheet" href="./resources.css?v=20261212-gsi-selection">
-  <script src="../search.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="./resources.css?v=20261214-ui">
+  <script src="../search.js?v=20261214-ui" defer></script>
   <script src="../downloads.js?v=20261212-remote-previews" defer></script>
   <script src="./cs2-preview.js?v=20261212-gsi-selection" defer></script>
-  <script src="./resources.js?v=20261212-remote-previews" defer></script>
+  <script src="./resources.js?v=20261214-ui" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -34,7 +34,7 @@
       </nav>
       <form id="resource-search" role="search">
         <label class="sr-only" for="resource-query">搜索资源</label>
-        <input id="resource-query" type="search" maxlength="80" required autocomplete="off">
+        <input id="resource-query" type="search" maxlength="80" autocomplete="off">
         <button type="submit">搜索</button>
       </form>
       <div class="cs2-category-picker" id="cs2-category-picker" hidden>
@@ -93,11 +93,15 @@
     <section id="resource-detail" class="resource-detail" aria-labelledby="resource-name" hidden></section>
     <div class="resource-toolbar">
       <p id="resource-status" role="status">正在读取资源…</p>
-      <div id="resource-bulk"></div>
+      <div class="resource-actions">
+        <button type="button" id="resource-reset" hidden>重置筛选</button>
+        <div id="resource-bulk"></div>
+      </div>
     </div>
     <div id="item-selection" class="item-selection" role="group" aria-label="勾选装备导出" hidden>
       <p id="item-selection-count" role="status" aria-atomic="true">已选 0 件</p>
       <div class="item-selection-actions">
+        <button type="button" id="item-visible">全选已显示</button>
         <button id="item-selection-clear" type="button" hidden>清空选择</button>
         <div id="item-selection-export"></div>
       </div>
