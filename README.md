@@ -59,3 +59,9 @@ GitHub Actions 每月 1 日北京时间 09:17 同步英雄联盟和无畏契约�
 总首页显示两个游戏各自的最近成功同步时间，并预览最近有新增内容的一批。「最新上线」按同步时间合并展示两个游戏的记录，可以按游戏筛选。每批记录列出相对于上一份快照的新收录内容，使用北京时间。 [最新上线](https://liu-it666.github.io/cn-game-atlas/latest.html)
 
 公开仓库连续 60 天无活动时，GitHub 可能停用定时工作流程。可在 Actions 页面重新启用。 [GitHub 定时工作流程说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+### CS2 GSI 本地接收工具
+
+从 CS2 素材库顶部进入「GSI 配置文件生成器」和「本地接收工具」。下载包内置离线预览和使用说明，使用 Python 3.9+ 标准库。配置使用 HTTP 和 127.0.0.1，复制生成的 gamestate_integration_atlas.cfg 到工具目录后会自动读取端口、路径和可选令牌。游戏目录也要保留此配置。
+
+修改 receiver/、CS2 映射或预览后，运行 `python3 scripts/build_receiver.py` 重建 resources/cs2-gsi-receiver.zip，再用 `python3 scripts/test_receiver.py` 测试。打包只包含指定程序文件和离线素材索引，不包含用户配置与推送记录。

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS2 · GSI 本地接收器</title>
+<link rel="stylesheet" href="/monitor.css">
+<script defer src="/monitor.js"></script>
+<header><h1>CS2 <span>/</span> GSI 本地接收器</h1><strong id="status">连接中…</strong></header>
+<div class="bar"><code id="host"></code><span id="count"></span><button id="pause">暂停查看</button><button id="save" disabled>下载快照</button></div>
+<main>
+<section><div class="bar"><h2>字段变化</h2><input type="search" id="query" placeholder="搜索路径或值" aria-label="搜索路径或值"></div>
+<div id="changes">首帧作为基准，自动对比后续推送。</div></section>
+<section><h2>匹配素材 <span id="total"></span></h2><div id="assets">等待武器、地图、阵营或状态字段…</div></section>
+</main>
+<section><div class="bar"><h2>推送 JSON</h2><span>已移除 auth 和 token</span></div><pre id="raw">等待游戏推送…</pre></section>
+<footer>仅本机 · 内存保留最近 60 帧 · 关闭接收进程即清空</footer>
+</html>

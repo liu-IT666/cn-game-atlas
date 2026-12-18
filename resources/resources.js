@@ -514,12 +514,25 @@
       footer.append(link);
     }
     try {
-      const response = await fetch(gameKey === "cs2" ? cs2Catalogue : `./${gameKey}.json`, { cache: "no-cache" });
-      if (!response.ok) throw new Error("No resource catalogue");
-      const data = await response.json();
+      const catalogue = new Map();
+      const ready = fetch(gameKey === "cs2" ? cs2Catalogue : `./${gameKey}.json`, {cache:"no-cache"})
+        .then(response=>{
+          if (!response.ok) throw new Error("No resource catalogue");
+          return response.json();
+        });
+      if (gameKey === "cs2") {
+        byId("gsi-shortcuts").hidden=false;
+        atlasGsiPreview({
+          node, imageFrame, stopImages, catalogue,
+          loadMapping: () => ready.then(loadCs2Mapping), exportFiles: cs2Export, archiveMapping,
+          thumbnailFor: path => cs2Thumbnails.get(path),
+        });
+      }
+      const data = await ready;
       if (gameKey === "cs2") {
         game.filters = data.categories;
         for (const entry of data.entries) {
+          catalogue.set(entry.archivePath,entry);
           if (entry.thumbnail) cs2Thumbnails.set(entry.archivePath, entry.thumbnail);
           if (entry.previewPack) {
             cs2PackedImages.set(entry.sourceFile.url, { name: entry.previewPack, id: entry.id });
@@ -532,11 +545,6 @@
         }).format(new Date(data.updatedAt)));
         update.dateTime = data.updatedAt;
         footer.append(home, update);
-        atlasGsiPreview({
-          node, imageFrame, stopImages, entries: data.entries,
-          loadMapping: loadCs2Mapping, exportFiles: cs2Export, archiveMapping,
-          thumbnailFor: path => cs2Thumbnails.get(path),
-        });
         cs2Library({data, node, imageFrame, stopImages, thumbnailFor, localFilePreview, exportFiles,
           releaseFont() {
             if (previewFont) document.fonts.delete(previewFont);

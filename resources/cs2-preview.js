@@ -1,6 +1,6 @@
 "use strict";
 
-function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, exportFiles, archiveMapping, thumbnailFor}) {
+function atlasGsiPreview({node, imageFrame, stopImages, catalogue, loadMapping, exportFiles, archiveMapping, thumbnailFor}) {
   const labels = {weapons:"武器", maps:"地图", teams:"阵营", flags:"国旗", state:"状态"};
   const roles = {icon:"图标", defaultImage:"默认外观", radar:"雷达图", radarLower:"下层雷达",
     coordinates:"坐标参数", emblem:"地图徽标", cover:"地图封面", screenshots:"场景截图", gloves:"手套", avatar:"阵营头像"};
@@ -14,7 +14,6 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
   const browser = id("dev-browser"), search = id("dev-query"), group = id("dev-group");
   const list = id("dev-list"), detail = id("dev-detail"), tree = id("dev-tree");
   const status = id("gsi-status"), results = id("gsi-results"), toolbar = id("gsi-export");
-  const catalogue = new Map(entries.map(e=>[e.archivePath,e]));
   let mapping, index, revision = 0;
   const isObject = value => value && typeof value === "object" && !Array.isArray(value);
   const pairs = value => isObject(value) ? Object.entries(value) : [];
@@ -329,6 +328,8 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
   });
   setupGsiConfig();
   async function switchMode(mode) {
+    id("gsi-receiver").hidden=mode!=="receiver";
+    id("dev-receiver").setAttribute("aria-pressed",String(mode==="receiver"));
     id("gsi-config").hidden=mode!=="config";
     id("dev-config").setAttribute("aria-pressed",String(mode==="config"));
     const debug=mode==="preview", api=mode==="api";
@@ -354,7 +355,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
     return switchMode(mode);
   }
   function anchor() {
-    return location.hash.match(/^#gsi-(api|preview|fields|config)(?:\/.*)?$/)?.[1];
+    return location.hash.match(/^#gsi-(api|preview|fields|config|receiver)(?:\/.*)?$/)?.[1];
   }
   function openAnchor() {
     if (!anchor()) return;
@@ -362,6 +363,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
     switchMode(anchor());
     panel.scrollIntoView();
   }
+  id("dev-receiver").onclick=()=>navigate("receiver");
   id("dev-config").onclick=()=>navigate("config");
   id("dev-api").onclick=()=>navigate("api");
   id("dev-index").onclick=()=>navigate("fields");
@@ -370,7 +372,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
   panel.hidden=false;
   panel.addEventListener("toggle",()=>{
     if (!panel.open && anchor()) history.replaceState(null,"",location.pathname+location.search);
-    if (panel.open && !anchor()) navigate(!id("gsi-config").hidden?"config":!form.parentElement.hidden?"preview":!browser.hidden?"fields":"api");
+    if (panel.open && !anchor()) navigate(!id("gsi-receiver").hidden?"receiver":!id("gsi-config").hidden?"config":!form.parentElement.hidden?"preview":!browser.hidden?"fields":"api");
   });
   window.addEventListener("hashchange",openAnchor);
   openAnchor();

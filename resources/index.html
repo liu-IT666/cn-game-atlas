@@ -11,15 +11,15 @@
   <link rel="stylesheet" href="../downloads.css">
   <link rel="stylesheet" href="./resources.css?v=cs2-library-v1">
   <link rel="stylesheet" href="./cs2-library.css?v=1">
-  <link rel="stylesheet" href="./cs2-dev.css?v=3">
+  <link rel="stylesheet" href="./cs2-dev.css?v=4">
   <script src="./cs2-terms.js?v=1" defer></script>
   <script src="./cs2-library.js?v=2" defer></script>
   <script src="../search.js?v=cs2-library-v1" defer></script>
   <script src="../downloads.js?v=20261212-remote-previews" defer></script>
   <script src="./gsi-reference.js?v=1" defer></script>
   <script src="./gsi-config.js?v=1" defer></script>
-  <script src="./cs2-preview.js?v=gsi-selection-v4" defer></script>
-  <script src="./resources.js?v=gsi2" defer></script>
+  <script src="./cs2-preview.js?v=receiver1" defer></script>
+  <script src="./resources.js?v=receiver1" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -37,6 +37,10 @@
         <a href="./?game=lol" data-game="lol">英雄联盟</a>
         <a href="./?game=valorant" data-game="valorant">无畏契约</a>
         <a href="./?game=cs2" data-game="cs2">CS2 HUD</a>
+      </nav>
+      <nav id="gsi-shortcuts" hidden aria-label="CS2 开发快捷入口">
+        <a href="#gsi-config">GSI 配置文件生成器</a>
+        <a href="#gsi-receiver">本地接收工具</a>
       </nav>
       <form id="resource-search" role="search">
         <label class="sr-only" for="resource-query">搜索资源</label>
@@ -77,9 +81,24 @@
         <button type="button" id="dev-api">接口手册</button>
         <button type="button" id="dev-index">素材映射</button>
         <button type="button" id="dev-payload">推送调试</button>
-        <button type="button" id="dev-config">配置生成器</button>
+        <button type="button" id="dev-config">配置文件生成器</button>
+        <button type="button" id="dev-receiver">本地接收工具</button>
         <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">完整映射 JSON ↓</a>
       </div>
+      <section id="gsi-receiver" hidden>
+        <div>
+          <h2>CS2 GSI 本地接收工具</h2>
+          <p>实时 JSON · 字段前后对比 · 素材预览 · 快照下载</p>
+          <a class="receiver-download" href="./cs2-gsi-receiver.zip" download>下载接收工具 ZIP ↓</a>
+          <p>Python 3.9+ · 无需安装依赖 · 数据仅保留在本机内存</p>
+        </div>
+        <ol>
+          <li><a href="#gsi-config">生成 .cfg</a>，地址填 <code>127.0.0.1</code>，默认端口 <code>3000</code>。</li>
+          <li>解压工具包。将同一份 .cfg 分别放入游戏的 <code>game/csgo/cfg/</code> 和 <code>receiver.py</code> 所在目录。</li>
+          <li>Windows 双击 <code>start.bat</code>，macOS / Linux 在工具目录运行 <code>python3 receiver.py</code>。</li>
+          <li>保留终端窗口，重启游戏并进入对局。浏览器会自动打开本机面板，按 <code>Ctrl+C</code> 停止服务。</li>
+        </ol>
+      </section>
       <form id="gsi-config" hidden autocomplete="off" novalidate>
         <div class="cfg-settings">
           <div class="cfg-endpoint">
@@ -112,7 +131,7 @@
           <pre id="cfg-text" tabindex="0" aria-label="配置文件预览"></pre>
         </div>
         <div class="cfg-install">
-          <strong>安装到 CS2</strong>
+          <strong>安装到 CS2</strong>　<a href="#gsi-receiver">下载本地接收工具 ↗</a>
           <p>在 Steam 中右键 CS2，选择「管理」→「浏览本地文件」。将文件放入 <code>game/csgo/cfg/</code>，启动接收服务并重启游戏。</p>
           <p>接收端需处理 HTTP POST 并及时返回 2xx。全员、位置等数据取决于观战权限。</p>
         </div>
