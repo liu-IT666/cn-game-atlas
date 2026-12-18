@@ -81,3 +81,32 @@ h4 .dev-copy {font-size:14px;font-weight:650;color:#f3dfb6}
   #api-browser .dev-button {padding-inline:6px}
   .dev-nav a {margin-left:0}
 }
+
+#gsi-config { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:20px 26px; padding:20px; font-size:14px; }
+.cfg-endpoint { display:grid; grid-template-columns:minmax(0,1fr) 86px; gap:10px; }
+.cfg-settings label { display:grid; gap:7px; color:#deded7; font-size:13px; }
+.cfg-settings input:not([type=checkbox]) { width:100%; min-width:0; background:#111414; color:#faf7f0; border:1px solid #4b514e; border-radius:6px; padding:10px; font:15px/1.4 ui-monospace,monospace; }
+.cfg-tip,.cfg-install p { font-size:13px; color:#b6bfb9; line-height:1.65; margin:7px 0; overflow-wrap:anywhere; }
+.cfg-profiles,.cfg-actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.cfg-settings details { border-block-start:1px solid #393d3b; padding:12px 0; }
+.cfg-settings summary { color:#dfdfd9; }
+.cfg-settings details[open] summary { margin-bottom:12px; }
+.cfg-actions { margin-bottom:0; }
+.cfg-actions [type=submit] { padding:10px 20px; font-weight:700; color:#262015; border:0; border-radius:5px; background:#f3dfb6; }
+.cfg-actions [type=submit]:disabled { opacity:.45; cursor:not-allowed; }
+#cfg-components label { display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:6px 0; cursor:pointer; }
+#cfg-components code { margin-left:auto; color:#abb4ac; font-size:12px; }
+#cfg-components input { accent-color:#f3dfb6; width:16px; height:16px; }
+#cfg-error { color:#ffbc9e; margin:4px 0; }
+#cfg-error:empty,#cfg-status:empty { display:none; }
+.cfg-preview { min-width:0; }
+.cfg-preview h3 { margin:0 0 8px; color:#f3dfb6; font:13px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; }
+#cfg-text { margin:0; max-height:320px; padding:12px; background:#111414; color:#c1ddd3; border:1px solid #353d39; border-radius:6px; overflow:auto; font:13px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.cfg-install { grid-column:1/-1; padding-top:15px; border-top:1px solid #393d3b; }
+.cfg-install code { color:#f3dfb6; }
+@media(max-width:760px) {
+  #gsi-config { grid-template-columns:minmax(0,1fr); padding:12px; gap:18px; }
+  .cfg-settings input:not([type=checkbox]) { font-size:16px; }
+  #cfg-text { max-height:190px; }
+  .cfg-endpoint { grid-template-columns:minmax(0,1fr) 80px; }
+}

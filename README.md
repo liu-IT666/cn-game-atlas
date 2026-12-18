@@ -28,6 +28,8 @@
 
 [CS2 HUD 素材库](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2)可按武器、HUD、地图雷达、字体等类别筛选，并按原文件名、地图中文名或 GSI 键搜索。可以预览并下载单个文件，也可以将当前筛选结果导出为 ZIP。每个 CS2 ZIP 附带 `gsi-map.json`，里面的路径可直接从解压目录读取。
 
+[CS2 GSI 配置生成器](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2#gsi-config) 在浏览器内生成 `gamestate_integration_atlas.cfg`。请填入实际接收端地址与端口，支持 HTTP(S) 路径、观战 HUD 和个人视角预设。可选令牌会以明文保存在文件中。将文件放入 CS2 安装目录下的 `game/csgo/cfg/`，启动接收服务并重启游戏。接收端需处理 HTTP POST 并及时返回 2xx。GitHub Pages 仅托管生成器。
+
 [GSI 接口手册](https://liu-it666.github.io/cn-game-atlas/resources/?game=cs2#gsi-api) 收录 13 组对象和字段，按路径或中文释义搜索。星号代表一层动态键，具体玩家 ID 或武器槽位可直接粘贴。手册按公开推送和社区解析器整理，覆盖范围不受本站素材绑定限制。配置、客户端版本和观战权限都会影响返回字段，赛事和兼容写法以实际推送为准。
 
 `resources/gsi-snapshot.json` 节选自 [Counter-Strike-HUD 的公开样本](https://github.com/Counter-Strike-HUD/gsi-documentation/blob/a3eb4a17004092424dd188b314c490dab2d1283c/STRUCTURE.md)（版本 14036），已替换姓名与账号并精简历史、实体和选手集合。手册中未在此样本出现的路径单独标为演示值。新增字段时维护 `resources/gsi-reference.js` 并区分原始 JSON 类型和解析器转换后的类型。

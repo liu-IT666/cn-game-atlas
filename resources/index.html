@@ -11,13 +11,14 @@
   <link rel="stylesheet" href="../downloads.css">
   <link rel="stylesheet" href="./resources.css?v=cs2-library-v1">
   <link rel="stylesheet" href="./cs2-library.css?v=1">
-  <link rel="stylesheet" href="./cs2-dev.css?v=2">
+  <link rel="stylesheet" href="./cs2-dev.css?v=3">
   <script src="./cs2-terms.js?v=1" defer></script>
   <script src="./cs2-library.js?v=2" defer></script>
   <script src="../search.js?v=cs2-library-v1" defer></script>
   <script src="../downloads.js?v=20261212-remote-previews" defer></script>
   <script src="./gsi-reference.js?v=1" defer></script>
-  <script src="./cs2-preview.js?v=gsi-selection-v3" defer></script>
+  <script src="./gsi-config.js?v=1" defer></script>
+  <script src="./cs2-preview.js?v=gsi-selection-v4" defer></script>
   <script src="./resources.js?v=gsi2" defer></script>
 </head>
 <body>
@@ -76,8 +77,46 @@
         <button type="button" id="dev-api">接口手册</button>
         <button type="button" id="dev-index">素材映射</button>
         <button type="button" id="dev-payload">推送调试</button>
+        <button type="button" id="dev-config">配置生成器</button>
         <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">完整映射 JSON ↓</a>
       </div>
+      <form id="gsi-config" hidden autocomplete="off" novalidate>
+        <div class="cfg-settings">
+          <div class="cfg-endpoint">
+            <label>推送地址<input id="cfg-host" placeholder="127.0.0.1 或 https://hud.example.com/gsi" value="127.0.0.1" spellcheck="false" autocapitalize="off" maxlength="2048" required></label>
+            <label>端口<input id="cfg-port" inputmode="numeric" placeholder="3000" value="3000" required></label>
+          </div>
+          <p class="cfg-tip">可直接粘贴完整 URL。请使用自己信任的接收服务。</p>
+          <div class="cfg-profiles" role="group" aria-label="推送预设">
+            <button class="dev-button" type="button" data-profile="hud">观战 HUD</button>
+            <button class="dev-button" type="button" data-profile="player">个人视角</button>
+          </div>
+          <details>
+            <summary id="cfg-count">推送内容</summary>
+            <div id="cfg-components"></div>
+          </details>
+          <details>
+            <summary>认证令牌（可选）</summary>
+            <label>auth.token<input id="cfg-token" type="password" autocomplete="new-password" placeholder="接收端要求认证时填写" maxlength="256"></label>
+            <p class="cfg-tip">令牌会以明文写入下载文件，请妥善保存。</p>
+          </details>
+          <p id="cfg-error" role="alert"></p>
+          <div class="cfg-actions">
+            <button type="submit">下载 .cfg</button>
+            <button class="dev-button" type="reset">恢复默认</button>
+          </div>
+          <p class="cfg-tip" role="status" id="cfg-status"></p>
+        </div>
+        <div class="cfg-preview">
+          <h3>gamestate_integration_atlas.cfg</h3>
+          <pre id="cfg-text" tabindex="0" aria-label="配置文件预览"></pre>
+        </div>
+        <div class="cfg-install">
+          <strong>安装到 CS2</strong>
+          <p>在 Steam 中右键 CS2，选择「管理」→「浏览本地文件」。将文件放入 <code>game/csgo/cfg/</code>，启动接收服务并重启游戏。</p>
+          <p>接收端需处理 HTTP POST 并及时返回 2xx。全员、位置等数据取决于观战权限。</p>
+        </div>
+      </form>
       <div id="api-browser" hidden>
         <div class="dev-search">
           <input id="api-query" type="search" autocomplete="off" aria-label="查找接口字段" placeholder="搜索字段或中文，如 player.state、剩余秒数">

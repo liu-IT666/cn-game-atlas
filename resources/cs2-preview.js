@@ -327,7 +327,10 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
       panel.scrollIntoView();
     }
   });
+  setupGsiConfig();
   async function switchMode(mode) {
+    id("gsi-config").hidden=mode!=="config";
+    id("dev-config").setAttribute("aria-pressed",String(mode==="config"));
     const debug=mode==="preview", api=mode==="api";
     id("api-browser").hidden=!api;
     browser.hidden=mode!=="fields";
@@ -351,7 +354,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
     return switchMode(mode);
   }
   function anchor() {
-    return location.hash.match(/^#gsi-(api|preview|fields)(?:\/.*)?$/)?.[1];
+    return location.hash.match(/^#gsi-(api|preview|fields|config)(?:\/.*)?$/)?.[1];
   }
   function openAnchor() {
     if (!anchor()) return;
@@ -359,6 +362,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
     switchMode(anchor());
     panel.scrollIntoView();
   }
+  id("dev-config").onclick=()=>navigate("config");
   id("dev-api").onclick=()=>navigate("api");
   id("dev-index").onclick=()=>navigate("fields");
   id("dev-payload").onclick=()=>navigate("preview");
@@ -366,7 +370,7 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
   panel.hidden=false;
   panel.addEventListener("toggle",()=>{
     if (!panel.open && anchor()) history.replaceState(null,"",location.pathname+location.search);
-    if (panel.open && !anchor()) navigate(!form.parentElement.hidden?"preview":!browser.hidden?"fields":"api");
+    if (panel.open && !anchor()) navigate(!id("gsi-config").hidden?"config":!form.parentElement.hidden?"preview":!browser.hidden?"fields":"api");
   });
   window.addEventListener("hashchange",openAnchor);
   openAnchor();
