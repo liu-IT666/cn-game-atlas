@@ -63,7 +63,7 @@
       return atlasSearch.index({
         game, type: entry.category, name: entry.name,
         context: entry.context, href: `./resources/?${args}`,
-      }, [entry.name], [entry.category, entry.context, ...(entry.aliases || [])]);
+      }, [entry.name], [entry.category, entry.context, ...(entry.aliases || []), ...(gameKey === "cs2" ? cs2Terms(entry) : [])]);
     });
   }
 

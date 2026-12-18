@@ -31,7 +31,6 @@
   const byId = (id) => document.getElementById(id);
   const query = byId("resource-query");
   const types = byId("resource-filters");
-  const cs2Category = byId("cs2-category");
   const itemFilters = [
     { group: byId("item-modes"), parameter: "mode", field: "modes" },
     { group: byId("item-classes"), parameter: "class", field: "classes" },
@@ -136,10 +135,10 @@
     };
   }
 
-  async function exportFiles(rows) {
+  async function exportFiles(rows, groups) {
     if (gameKey !== "cs2") return atlasExport.resourceFiles(game.name, rows, filter === "radar");
     const mapping = await loadCs2Mapping();
-    return cs2Export(mapping, rows.map((entry) => entry.archivePath));
+    return cs2Export(mapping, rows.map((entry) => entry.archivePath), groups);
   }
 
   function activeItemFilters() {
@@ -488,7 +487,6 @@
     for (const button of types.children) {
       button.setAttribute("aria-pressed", String(button.dataset.type === filter));
     }
-    if (gameKey === "cs2") cs2Category.value = filter;
   }
 
   function selectFilter(value) {
@@ -532,14 +530,20 @@
             cs2PackedImages.set(entry.sourceFile.url, { name: entry.previewPack, id: entry.id });
           }
         }
-        const category = params.get("type");
-        if (Object.hasOwn(game.filters, category)) filter = category;
+
         const home = node("span", null, `CS2 HUD 素材 · ${data.summary.files} 个原文件 · ${data.summary.uniqueFiles} 项去重资源`);
         const update = node("time", null, new Intl.DateTimeFormat("zh-CN", {
           timeZone: "Asia/Shanghai", dateStyle: "medium", timeStyle: "short",
         }).format(new Date(data.updatedAt)));
         update.dateTime = data.updatedAt;
         footer.append(home, update);
+        cs2Library({data, node, imageFrame, stopImages, thumbnailFor, localFilePreview, exportFiles,
+          releaseFont() {
+            if (previewFont) document.fonts.delete(previewFont);
+            previewFont = undefined;
+          },
+        });
+        return;
       }
       entries = data.entries.map((entry) => atlasSearch.index(entry,
         [entry.name, ...(entry.aliases || [])], [entry.category, entry.context]));
@@ -549,17 +553,17 @@
         button.dataset.type = value;
         button.addEventListener("click", () => selectFilter(value));
         types.append(button);
-        if (gameKey === "cs2") cs2Category.add(new Option(label, value));
-      }
-      if (gameKey === "cs2") {
-        cs2Category.addEventListener("change", () => selectFilter(cs2Category.value));
-        byId("cs2-category-picker").hidden = false;
       }
       if (data.version) footer.append(node("span", null, `Data Dragon ${data.version}`));
       render();
     } catch {
       status.textContent = "暂时无法读取资源，请刷新重试。";
     }
+  }
+
+  if (gameKey === "cs2") {
+    load();
+    return;
   }
 
   for (const setting of itemFilters) {
