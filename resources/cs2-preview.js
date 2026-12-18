@@ -212,7 +212,10 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
       for (const record of records.filter(r=>r.kind===kind)) {
         const {files,key} = record;
         const paths = record.paths || fields(kind,key);
-        if (!files.length) issues.push([...paths].join("、")+" → "+key+" · 未收录");
+        if (!files.length) {
+          const known=kind==="state" && reference.findPath([...paths][0]);
+          issues.push([...paths].join("、")+" → "+key+(known?" · 已收录字段，无对应素材":" · 未收录"));
+        }
         for (const file of files) if (!file.valid) issues.push(key+" · 素材索引缺失或不一致 · "+file.path);
         const valid = files.filter(f=>f.valid);
         if (!valid.length) continue;
@@ -282,6 +285,8 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
       const note = record.kind==="state" && record.key.startsWith("state.") ?
         "按字段是否存在匹配，0 和 false 也会识别。" : mapping.notes[record.kind];
       title.after(head,paths,node("p","dev-note",note.replaceAll("；","。")));
+      const path=fields(record.kind,record.key)[0];
+      paths.append(button("字段说明",()=>{location.hash="gsi-api/"+path;}));
     }
   }
   function filterIndex() {
@@ -303,44 +308,104 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
       detail.replaceChildren(node("p",null,"未找到对应字段或素材。"));
     }
   }
-  async function switchMode(debug) {
-    browser.hidden = debug;
-    form.parentElement.hidden = !debug;
-    id("dev-index").setAttribute("aria-pressed",String(!debug));
+  const reference=gsiReference({
+    node,button,copy,
+    trySample(data) {
+      if (input.value.trim() && !window.confirm("用样本替换当前调试内容？")) return;
+      navigate("preview");
+      edit();
+      input.value=JSON.stringify(data,null,2);
+      form.requestSubmit();
+      panel.scrollIntoView();
+    },
+    async viewAssets(kind,key) {
+      await navigate("fields");
+      if (!index) return;
+      search.value=key;
+      group.value=kind;
+      filterIndex();
+      panel.scrollIntoView();
+    }
+  });
+  async function switchMode(mode) {
+    const debug=mode==="preview", api=mode==="api";
+    id("api-browser").hidden=!api;
+    browser.hidden=mode!=="fields";
+    form.parentElement.hidden=!debug;
+    id("dev-api").setAttribute("aria-pressed",String(api));
+    id("dev-index").setAttribute("aria-pressed",String(mode==="fields"));
     id("dev-payload").setAttribute("aria-pressed",String(debug));
-    if (debug || index) return;
-    id("dev-count").textContent = "读取映射中…";
+    if (api) reference.show(location.hash.slice("#gsi-api/".length));
+    if (mode!=="fields" || index) return;
+    id("dev-count").textContent="读取映射中…";
     try {
-      mapping = await loadMapping();
-      if (!index) index = buildIndex();
+      mapping=await loadMapping();
+      if (!index) index=buildIndex();
       filterIndex();
     } catch {
-      id("dev-count").textContent = "映射读取失败，点击字段速查重试。";
+      id("dev-count").textContent="映射读取失败，点击素材映射重试。";
     }
   }
-  function navigate(debug) {
-    history.replaceState(null,"",debug ? "#gsi-preview" : "#gsi-fields");
-    switchMode(debug);
+  function navigate(mode) {
+    history.replaceState(null,"","#gsi-"+mode);
+    return switchMode(mode);
+  }
+  function anchor() {
+    return location.hash.match(/^#gsi-(api|preview|fields)(?:\/.*)?$/)?.[1];
   }
   function openAnchor() {
-    if (!["#gsi-fields","#gsi-preview"].includes(location.hash)) return;
-    panel.open = true;
-    switchMode(location.hash==="#gsi-preview");
+    if (!anchor()) return;
+    panel.open=true;
+    switchMode(anchor());
     panel.scrollIntoView();
   }
-  id("dev-index").onclick = ()=>navigate(false);
-  id("dev-payload").onclick = ()=>navigate(true);
-  search.oninput = group.onchange = filterIndex;
-  panel.hidden = false;
+  id("dev-api").onclick=()=>navigate("api");
+  id("dev-index").onclick=()=>navigate("fields");
+  id("dev-payload").onclick=()=>navigate("preview");
+  search.oninput=group.onchange=filterIndex;
+  panel.hidden=false;
   panel.addEventListener("toggle",()=>{
-    if (!panel.open && ["#gsi-fields","#gsi-preview"].includes(location.hash)) {
-      history.replaceState(null,"",location.pathname+location.search);
-    } else if (panel.open && !location.hash) {
-      navigate(!form.parentElement.hidden);
-    } else if (panel.open && !id("dev-index").hasAttribute("aria-pressed")) switchMode(false);
+    if (!panel.open && anchor()) history.replaceState(null,"",location.pathname+location.search);
+    if (panel.open && !anchor()) navigate(!form.parentElement.hidden?"preview":!browser.hidden?"fields":"api");
   });
   window.addEventListener("hashchange",openAnchor);
   openAnchor();
+
+  function inspectFields(payload) {
+    const box=node("details","dev-radar");
+    const title=node("summary");
+    box.append(title);
+    const pending=Object.entries(payload).reverse();
+    const fields=[];
+    while (pending.length) {
+      const [path,value]=pending.pop();
+      const record=reference.findPath(path);
+      const nested=isObject(value) && !["auth","previously","added"].includes(path);
+      if (nested && path.split(".").length<10 && Object.keys(value).length) {
+        for (const [key,v] of Object.entries(value).reverse()) pending.push([path+"."+key,v]);
+        continue;
+      }
+      fields.push({path,value,record});
+    }
+    function append({path,value,record}) {
+      const line=node("div","api-meta");
+      line.append(node("code",null,path),node("small",null,value===null?"null":Array.isArray(value)?"array":typeof value));
+      if (record) line.append(button(record.title,()=>{location.hash="gsi-api/"+record.path;}));
+      else line.append(node("small",null,"未收录"));
+      box.append(line);
+    }
+    let offset=0;
+    const more=button("显示更多字段",batch);
+    function batch() {
+      more.remove();
+      for (const field of fields.slice(offset,offset+100)) append(field);
+      offset+=100;
+      if (offset<fields.length) box.append(more);
+    }
+    title.textContent="推送字段 · "+fields.length;
+    box.addEventListener("toggle",()=>{if (box.open && !offset) batch();});
+    if (fields.length) results.append(box);
+  }
 
   function reset() {
     revision++;
@@ -434,16 +499,17 @@ function atlasGsiPreview({node, imageFrame, stopImages, entries, loadMapping, ex
     if (!data) return;
     status.textContent = "读取映射中…";
     try {
+      inspectFields(data);
       mapping = await loadMapping();
       if (current!==revision) return;
       const {records,issues} = read(data);
       if (!records.length && !issues.length) {
-        status.textContent = "没有找到可识别的武器、地图、阵营、国旗或状态字段。";
+        status.textContent = "当前推送没有直接关联的素材，可展开下方字段查看释义。";
         return;
       }
       show(records,results,toolbar,status,issues);
     } catch {
-      status.textContent = "映射读取失败，请重新匹配。";
+      if (current===revision) status.textContent = "映射读取失败，仍可展开推送字段。";
     }
   };
 }

@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="../downloads.css">
   <link rel="stylesheet" href="./resources.css?v=cs2-library-v1">
   <link rel="stylesheet" href="./cs2-library.css?v=1">
-  <link rel="stylesheet" href="./cs2-dev.css?v=1">
+  <link rel="stylesheet" href="./cs2-dev.css?v=2">
   <script src="./cs2-terms.js?v=1" defer></script>
   <script src="./cs2-library.js?v=2" defer></script>
   <script src="../search.js?v=cs2-library-v1" defer></script>
   <script src="../downloads.js?v=20261212-remote-previews" defer></script>
-  <script src="./cs2-preview.js?v=gsi-selection-v2" defer></script>
+  <script src="./gsi-reference.js?v=1" defer></script>
+  <script src="./cs2-preview.js?v=gsi-selection-v3" defer></script>
   <script src="./resources.js?v=gsi2" defer></script>
 </head>
 <body>
@@ -72,11 +73,39 @@
     <details id="gsi-preview" class="gsi-preview" hidden>
       <summary>GSI 开发工具</summary>
       <div class="dev-nav">
-        <button type="button" id="dev-index">字段速查</button>
+        <button type="button" id="dev-api">接口手册</button>
+        <button type="button" id="dev-index">素材映射</button>
         <button type="button" id="dev-payload">推送调试</button>
         <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">完整映射 JSON ↓</a>
       </div>
-      <div id="dev-browser">
+      <div id="api-browser" hidden>
+        <div class="dev-search">
+          <input id="api-query" type="search" autocomplete="off" aria-label="查找接口字段" placeholder="搜索字段或中文，如 player.state、剩余秒数">
+          <select id="api-section" aria-label="数据分组"><option value="">全部分组</option></select>
+          <select id="api-asset" aria-label="素材关联"><option value="">全部字段</option><option value="yes">有关联素材</option><option value="no">无关联素材</option></select>
+          <button type="button" id="api-reset" class="dev-button">重置</button>
+        </div>
+        <div class="dev-columns">
+          <div class="dev-side">
+            <p id="api-count" role="status"></p>
+            <div id="api-list"></div>
+          </div>
+          <div id="api-detail"></div>
+        </div>
+        <div class="api-meta api-foot">
+          <button class="dev-button" id="api-sample" type="button" disabled>载入脱敏对局样本</button>
+          <a href="./gsi-snapshot.json" download="cs2-snapshot.json">下载样本 ↓</a>
+          <details><summary>字段范围与来源</summary>
+            <p>字段取决于客户端版本、配置和观战权限。全员、位置、手雷和计时信息在普通玩家视角可能缺省。缺省与数值 0 含义不同。配置栏通常对应 data 分组，auth 单独配置，差量随快照提供。</p>
+            <p>公开样本节选自版本 14036，保留字段类型和部分动态键，已替换姓名和账号，精简玩家、实体与历史。未在这份样本中出现的路径展示演示值。</p>
+            <a href="https://github.com/Counter-Strike-HUD/gsi-documentation/blob/a3eb4a17004092424dd188b314c490dab2d1283c/STRUCTURE.md" target="_blank" rel="noopener">公开推送</a>
+            <a href="https://github.com/Nescabir/go-cs2-gsi/blob/HEAD/raw/raw.go" target="_blank" rel="noopener">字段类型</a>
+            <a href="https://github.com/antonpup/CounterStrike2GSI/blob/master/CounterStrike2GSI/Nodes/TournamentDraft.cs" target="_blank" rel="noopener">赛事字段</a>
+            <a href="https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Game_State_Integration" target="_blank" rel="noopener">Valve 配置说明</a>
+          </details>
+        </div>
+      </div>
+      <div id="dev-browser" hidden>
         <div class="dev-search">
           <input id="dev-query" type="search" aria-label="搜索字段或素材" placeholder="搜索字段、值或素材，如 map.name、护甲、AK47" autocomplete="off">
           <select id="dev-group" aria-label="字段分类"></select>

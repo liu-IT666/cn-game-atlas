@@ -1,0 +1,248 @@
+{
+  "map": {
+    "round_wins": {
+      "18": "ct_win_defuse",
+      "19": "ct_win_elimination",
+      "20": "ct_win_elimination",
+      "21": "t_win_elimination"
+    },
+    "mode": "competitive",
+    "name": "de_dust2",
+    "phase": "live",
+    "round": 21,
+    "team_ct": {
+      "score": 11,
+      "consecutive_round_losses": 1,
+      "timeouts_remaining": 3,
+      "matches_won_this_series": 0
+    },
+    "team_t": {
+      "score": 10,
+      "consecutive_round_losses": 2,
+      "timeouts_remaining": 3,
+      "matches_won_this_series": 0
+    },
+    "num_matches_to_win_series": 0
+  },
+  "player": {
+    "steamid": "90000000000000002",
+    "name": "Player A",
+    "xpoverload": 3,
+    "observer_slot": 8,
+    "team": "T",
+    "activity": "playing",
+    "match_stats": {
+      "kills": 19,
+      "assists": 3,
+      "deaths": 13,
+      "mvps": 3,
+      "score": 42
+    },
+    "state": {
+      "health": 100,
+      "armor": 100,
+      "helmet": true,
+      "flashed": 0,
+      "smoked": 0,
+      "burning": 0,
+      "money": 0,
+      "round_kills": 0,
+      "round_killhs": 0,
+      "round_totaldmg": 0,
+      "equip_value": 6650
+    },
+    "weapons": {
+      "weapon_0": {
+        "name": "weapon_knife_t",
+        "paintkit": "default",
+        "type": "Knife",
+        "state": "holstered"
+      },
+      "weapon_1": {
+        "name": "weapon_glock",
+        "paintkit": "gsch_axia_glock",
+        "type": "Pistol",
+        "ammo_clip": 20,
+        "ammo_clip_max": 20,
+        "ammo_reserve": 120,
+        "state": "holstered"
+      },
+      "weapon_2": {
+        "name": "weapon_awp",
+        "paintkit": "hy_technowar_rwb",
+        "type": "SniperRifle",
+        "ammo_clip": 5,
+        "ammo_clip_max": 5,
+        "ammo_reserve": 30,
+        "state": "active"
+      },
+      "weapon_3": {
+        "name": "weapon_smokegrenade",
+        "paintkit": "default",
+        "type": "Grenade",
+        "ammo_reserve": 1,
+        "state": "holstered"
+      },
+      "weapon_4": {
+        "name": "weapon_flashbang",
+        "paintkit": "default",
+        "type": "Grenade",
+        "ammo_reserve": 1,
+        "state": "holstered"
+      }
+    },
+    "spectarget": "90000000000000002",
+    "position": "-78.32, 334.69, -0.14",
+    "forward": "-0.26, 0.97, -0.04"
+  },
+  "provider": {
+    "name": "Counter-Strike: Global Offensive",
+    "appid": 730,
+    "version": 14036,
+    "steamid": "90000000000000001",
+    "timestamp": 1728670087
+  },
+  "round": {
+    "phase": "live"
+  },
+  "grenades": {
+    "431": {
+      "owner": "90000000000000005",
+      "position": "-236.41, 1015.91, 41.73",
+      "velocity": "69.48, -339.77, 1.19",
+      "lifetime": "1.3",
+      "type": "frag"
+    },
+    "233": {
+      "owner": "90000000000000004",
+      "position": "-1935.37, 2040.34, 169.41",
+      "velocity": "-12.27, -741.61, 42.13",
+      "lifetime": "0.6",
+      "type": "flashbang"
+    },
+    "87": {
+      "owner": "90000000000000005",
+      "position": "-389.56, 1622.03, -125.25",
+      "velocity": "0.00, 0.00, 0.00",
+      "lifetime": "7.4",
+      "type": "smoke",
+      "effecttime": "6.2"
+    }
+  },
+  "allplayers": {
+    "90000000000000003": {
+      "name": "Player B",
+      "xpoverload": 1,
+      "observer_slot": 0,
+      "team": "CT",
+      "match_stats": {
+        "kills": 14,
+        "assists": 3,
+        "deaths": 17,
+        "mvps": 1,
+        "score": 31
+      },
+      "position": "47.64, 1382.83, -0.09",
+      "forward": "-0.99, 0.02, -0.10",
+      "state": {
+        "health": 100,
+        "armor": 100,
+        "helmet": true,
+        "defusekit": true,
+        "flashed": 0,
+        "smoked": 0,
+        "burning": 0,
+        "money": 1600,
+        "round_kills": 0,
+        "round_killhs": 0,
+        "round_totaldmg": 0,
+        "equip_value": 5800
+      },
+      "weapons": {
+        "weapon_0": {
+          "name": "weapon_knife",
+          "paintkit": "default",
+          "type": "Knife",
+          "state": "holstered"
+        },
+        "weapon_1": {
+          "name": "weapon_usp_silencer",
+          "paintkit": "default",
+          "type": "Pistol",
+          "ammo_clip": 12,
+          "ammo_clip_max": 12,
+          "ammo_reserve": 24,
+          "state": "holstered"
+        },
+        "weapon_2": {
+          "name": "weapon_m4a1_silencer",
+          "paintkit": "default",
+          "type": "Rifle",
+          "ammo_clip": 20,
+          "ammo_clip_max": 20,
+          "ammo_reserve": 80,
+          "state": "active"
+        },
+        "weapon_3": {
+          "name": "weapon_smokegrenade",
+          "paintkit": "default",
+          "type": "Grenade",
+          "ammo_reserve": 1,
+          "state": "holstered"
+        },
+        "weapon_4": {
+          "name": "weapon_hegrenade",
+          "paintkit": "default",
+          "type": "Grenade",
+          "ammo_reserve": 1,
+          "state": "holstered"
+        },
+        "weapon_5": {
+          "name": "weapon_incgrenade",
+          "paintkit": "default",
+          "type": "Grenade",
+          "ammo_reserve": 1,
+          "state": "holstered"
+        },
+        "weapon_6": {
+          "name": "weapon_flashbang",
+          "paintkit": "default",
+          "type": "Grenade",
+          "ammo_reserve": 1,
+          "state": "holstered"
+        }
+      }
+    }
+  },
+  "bomb": {
+    "state": "dropped",
+    "position": "456.00, 328.91, 3.91"
+  },
+  "phase_countdowns": {
+    "phase": "live",
+    "phase_ends_in": "95.7"
+  },
+  "previously": {
+    "player": {
+      "weapons": {
+        "weapon_0": {
+          "state": "active"
+        },
+        "weapon_2": {
+          "state": "holstered"
+        }
+      },
+      "position": "348.10, -136.41, -5.16",
+      "forward": "-0.52, 0.85, -0.04"
+    },
+    "phase_countdowns": {
+      "phase_ends_in": "100.8"
+    }
+  },
+  "added": {
+    "grenades": {
+      "431": true,
+      "233": true
+    }
+  }
+}
