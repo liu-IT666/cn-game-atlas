@@ -499,12 +499,7 @@
     if (gameKey === "cs2") {
       const mappingLink = byId("cs2-gsi-download");
       mappingLink.href = cs2Mapping;
-      atlasGsiPreview({
-        node, imageFrame, stopImages,
-        loadMapping: loadCs2Mapping,
-        exportFiles: cs2Export,
-        thumbnailFor: (path) => cs2Thumbnails.get(path),
-      });
+      query.form.addEventListener("submit", event => event.preventDefault());
     }
     document.querySelector(`[data-game="${gameKey}"]`).setAttribute("aria-current", "page");
     query.placeholder = game.placeholder;
@@ -537,6 +532,11 @@
         }).format(new Date(data.updatedAt)));
         update.dateTime = data.updatedAt;
         footer.append(home, update);
+        atlasGsiPreview({
+          node, imageFrame, stopImages, entries: data.entries,
+          loadMapping: loadCs2Mapping, exportFiles: cs2Export, archiveMapping,
+          thumbnailFor: path => cs2Thumbnails.get(path),
+        });
         cs2Library({data, node, imageFrame, stopImages, thumbnailFor, localFilePreview, exportFiles,
           releaseFont() {
             if (previewFont) document.fonts.delete(previewFont);

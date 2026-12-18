@@ -68,7 +68,7 @@ function cs2Library({data, node, imageFrame, stopImages, thumbnailFor, localFile
     if (format.value) args.set("format",format.value);
     if (query.value.trim()) args.set("q",query.value.trim());
     if (inspecting) args.set("id",inspecting.id);
-    history.replaceState(null,"","?"+args);
+    history.replaceState(null,"","?"+args+(panel.open ? location.hash : ""));
   }
   function clearFilters() {
     query.value = format.value = "";
@@ -341,5 +341,5 @@ function cs2Library({data, node, imageFrame, stopImages, thumbnailFor, localFile
   render();
   const initial = rows.find(e=>e.id === params.get("id"));
   if (initial) open(initial);
-  if (location.hash === "#gsi-preview") panel.scrollIntoView();
+  if (panel.open) panel.scrollIntoView();
 }

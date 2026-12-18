@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="../downloads.css">
   <link rel="stylesheet" href="./resources.css?v=cs2-library-v1">
   <link rel="stylesheet" href="./cs2-library.css?v=1">
+  <link rel="stylesheet" href="./cs2-dev.css?v=1">
   <script src="./cs2-terms.js?v=1" defer></script>
-  <script src="./cs2-library.js?v=1" defer></script>
+  <script src="./cs2-library.js?v=2" defer></script>
   <script src="../search.js?v=cs2-library-v1" defer></script>
   <script src="../downloads.js?v=20261212-remote-previews" defer></script>
-  <script src="./cs2-preview.js?v=20261212-gsi-selection" defer></script>
-  <script src="./resources.js?v=cs2-library-v1" defer></script>
+  <script src="./cs2-preview.js?v=gsi-selection-v2" defer></script>
+  <script src="./resources.js?v=gsi2" defer></script>
 </head>
 <body>
   <header class="shell masthead">
@@ -69,15 +70,38 @@
       </div>
     </section>
     <details id="gsi-preview" class="gsi-preview" hidden>
-      <summary>GSI 映射预览</summary>
-      <div class="gsi-workspace">
+      <summary>GSI 开发工具</summary>
+      <div class="dev-nav">
+        <button type="button" id="dev-index">字段速查</button>
+        <button type="button" id="dev-payload">推送调试</button>
+        <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">完整映射 JSON ↓</a>
+      </div>
+      <div id="dev-browser">
+        <div class="dev-search">
+          <input id="dev-query" type="search" aria-label="搜索字段或素材" placeholder="搜索字段、值或素材，如 map.name、护甲、AK47" autocomplete="off">
+          <select id="dev-group" aria-label="字段分类"></select>
+        </div>
+        <div class="dev-columns">
+          <div class="dev-side">
+            <p role="status" id="dev-count"></p>
+            <div id="dev-list"></div>
+          </div>
+          <div id="dev-detail"></div>
+        </div>
+      </div>
+      <div class="gsi-workspace" hidden>
         <form id="gsi-form">
           <div class="gsi-editor-heading">
             <label for="gsi-input">GSI JSON</label>
-            <a class="resource-link" id="cs2-gsi-download" href="./cs2-gsi.json" download="gsi-map.json">下载完整映射</a>
+            <button id="dev-clear" type="button">清空输入</button>
           </div>
           <textarea id="gsi-input" rows="6" required spellcheck="false" autocomplete="off"
                     autocapitalize="off" aria-describedby="gsi-help" placeholder='{"map":{"name":"de_nuke"}}'></textarea>
+          <div id="dev-tree" hidden></div>
+          <div class="gsi-actions">
+            <button type="button" id="dev-format">格式化</button>
+            <button type="button" id="dev-fold">折叠查看</button>
+          </div>
           <div class="gsi-actions">
             <button type="submit">匹配素材</button>
             <button type="button" id="gsi-example">载入示例</button>
